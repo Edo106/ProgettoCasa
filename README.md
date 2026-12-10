@@ -128,10 +128,12 @@ Se un aggiornamento fallisce, conserva gli ultimi risultati completi e mostra
 un avviso; i risultati più vecchi di 24 ore sono segnalati come non aggiornati.
 Il comando restituisce un codice di errore in caso di fallimento.
 
-Per eseguire aggiornamenti almeno giornalieri, configura un sistema di
-pianificazione nell'ambiente di distribuzione che esegua lo stesso comando con
-`DATABASE_URL` disponibile. Il progetto non configura automaticamente uno
-scheduler di produzione.
+Il workflow GitHub Actions `Sync auction listings` esegue automaticamente
+l'aggiornamento ogni giorno alle 03:00 UTC e applica prima le migration
+pendenti. Per abilitarlo, aggiungi `DATABASE_URL` come secret del repository
+GitHub (`Settings > Secrets and variables > Actions`), usando l'URL del database
+di produzione. Puoi avviare un aggiornamento anche manualmente dalla scheda
+`Actions` selezionando `Sync auction listings` e `Run workflow`.
 
 Il controllo delle pagine e dei duplicati rileva alcune anomalie, ma non
 garantisce che il portale restituisca tutte le inserzioni in un'istantanea
