@@ -11,7 +11,7 @@ The auction route, models, migration, and sync command are implemented.
 * Existing project dependencies and a local PostgreSQL database
 * `DATABASE_URL` in the local environment, following the repository README
 * A database suitable for development migrations and test data
-* A daily scheduler for production; the deployment environment is undecided
+* The production `DATABASE_URL` GitHub Actions secret for the scheduled sync
 
 ## Setup After Implementation
 
@@ -35,8 +35,9 @@ endpoint and can take several minutes:
 npx tsx scripts/sync-auctions.ts
 ```
 
-Open <http://localhost:3000/aste>. Configure the production scheduler separately
-to run the same command at least daily. Use `npx prisma migrate deploy` for
+Open <http://localhost:3000/aste>. The GitHub Actions workflow applies
+production migrations and runs the sync daily; see the README to configure its
+database secret and trigger it manually. Use `npx prisma migrate deploy` for
 deployment rather than the development migration command.
 
 ## Validation Scenarios
@@ -99,5 +100,6 @@ no matches, source links, snapshot pagination, keyboard access, and layouts at
 requests had a 95th percentile of 1,561 ms. This sample is not a production
 performance study. No participant-based usability study was performed.
 
-The production scheduler remains unconfigured. A completed source traversal
-does not establish complete upstream coverage.
+The scheduled workflow requires the production database secret, and its
+successful production runs must be confirmed in Actions history. A completed
+source traversal does not establish complete upstream coverage.
