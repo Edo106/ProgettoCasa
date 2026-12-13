@@ -7,6 +7,7 @@ import { AuctionSearchLoading } from "./auction-search-loading";
 
 type Props = {
   values: Record<string, string>;
+  view: "list" | "map";
 };
 
 const fields = [
@@ -17,7 +18,7 @@ const fields = [
   { name: "toDate", label: "Data asta a", type: "date" },
 ];
 
-export function AuctionFiltersForm({ values }: Props) {
+export function AuctionFiltersForm({ values, view }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -34,6 +35,7 @@ export function AuctionFiltersForm({ values }: Props) {
 
   return (
     <form key={JSON.stringify(values)} action="/aste" method="get" onSubmit={handleSubmit}>
+      {view === "map" && <input type="hidden" name="view" value="map" />}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {fields.map((field) => (
           <label key={field.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-zinc-700">

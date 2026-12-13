@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AuctionCard } from "@/components/auction-card";
 import { AuctionFiltersForm } from "@/components/auction-filters-form";
+import { AuctionMap } from "@/components/auction-map";
 import { AuctionSearchLoading } from "@/components/auction-search-loading";
+import { geocodeAuctions } from "@/lib/auction-geocoding";
 import { getAuctionResults, parseAuctionFilters } from "@/lib/auction-queries";
 import { prisma } from "@/lib/prisma";
 
@@ -16,7 +18,7 @@ const dateFormatter = new Intl.DateTimeFormat("it-IT", {
   timeZone: "Europe/Rome",
 });
 
-function paginationUrl(params: SearchParams, snapshotId: string, page: number) {
+function resultsUrl(params: SearchParams, snapshotId: string, page: number, view: string) {
   const query = new URLSearchParams();
   for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
     const value = params[key];
@@ -24,6 +26,7 @@ function paginationUrl(params: SearchParams, snapshotId: string, page: number) {
   }
   query.set("snapshot", snapshotId);
   query.set("page", String(page));
+  if (view === "map") query.set("view", "map");
   return `/aste?${query.toString()}`;
 }
 
@@ -59,7 +62,7 @@ export default async function AuctionsPage({
             Apri filtri
           </summary>
           <div className="mt-3">
-            <AuctionFiltersForm values={values} />
+            <AuctionFiltersForm values={values} view={params.view === "map" ? "map" : "list"} />
           </div>
         </details>
         {(parsed.error || pageError) && (
@@ -84,12 +87,18 @@ async function AuctionResults({
   page: number;
 }) {
   const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
+  const view = params.view === "map" ? "map" : "list";
   let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
   try {
     result = await getAuctionResults(prisma, "pvp", filters, page, snapshot);
   } catch (error) {
     console.error("Errore nel caricamento delle aste:", error);
   }
+
+  const mapKey = process.env.MAPTILER_API_KEY;
+  const mapped = result?.kind === "results" && view === "map" && mapKey
+    ? await geocodeAuctions(result.items, mapKey)
+    : null;
 
   return (
     <>
@@ -120,17 +129,33 @@ async function AuctionResults({
         </p>
       ) : (
         <>
-          <section aria-label="Annunci di aste immobiliari" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {result.items.map((auction) => <AuctionCard key={auction.id} auction={auction} />)}
-          </section>
+          <nav aria-label="Visualizzazione annunci" className="mb-4 flex gap-2 text-sm">
+            <Link aria-current={view === "list" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "list")}>Elenco</Link>
+            <Link aria-current={view === "map" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "map")}>Mappa</Link>
+          </nav>
+          {view === "list" ? (
+            <section aria-label="Annunci di aste immobiliari" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {result.items.map((auction) => <AuctionCard key={auction.id} auction={auction} />)}
+            </section>
+          ) : !mapKey ? (
+            <p role="status">La mappa non è al momento disponibile.</p>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-zinc-600">La mappa mostra gli annunci localizzabili di questa pagina. Le posizioni sono indicative.</p>
+              {!!mapped?.unavailable && <p role="status" className="mb-3 text-sm text-zinc-600">Annunci senza posizione individuabile: {mapped.unavailable}.</p>}
+              {!!mapped?.failed && <p role="status" className="mb-3 text-sm text-red-700">Impossibile individuare alcuni indirizzi ({mapped.failed}). Riprova più tardi.</p>}
+              {mapped && !mapped.items.length && !mapped.failed && <p>Nessun annuncio di questa pagina può essere mostrato sulla mappa.</p>}
+              {mapped && <AuctionMap auctions={mapped.items} />}
+            </>
+          )}
           {result.totalPages > 1 && result.snapshotId && (
             <nav aria-label="Pagine degli annunci" className="mt-6 flex items-center justify-between gap-3 text-sm">
               {result.page > 1
-                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={paginationUrl(params, result.snapshotId, result.page - 1)}>Precedente</Link>
+                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={resultsUrl(params, result.snapshotId, result.page - 1, view)}>Precedente</Link>
                 : <span />}
               <span>Pagina {result.page} di {result.totalPages}</span>
               {result.page < result.totalPages
-                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={paginationUrl(params, result.snapshotId, result.page + 1)}>Successiva</Link>
+                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={resultsUrl(params, result.snapshotId, result.page + 1, view)}>Successiva</Link>
                 : <span />}
             </nav>
           )}

@@ -37,6 +37,7 @@ test("streams a loading indicator until filtered results, empty results or error
         stream.on("end", resolve);
         stream.on("error", reject);
       });
+
       const shell = new Promise<void>((resolve, reject) => {
         const renderer = renderToPipeableStream(
           <AppRouterContext.Provider value={{} as never}>{page}</AppRouterContext.Provider>,
@@ -74,5 +75,60 @@ test("streams a loading indicator until filtered results, empty results or error
       prisma.auctionAnnouncement.findMany = items;
       log.mock.restore();
     }
+  }
+});
+
+test("map uses filtered page results and preserves filters and snapshot in navigation", async () => {
+  const collection = prisma.auctionCollectionState.findUnique;
+  const snapshot = prisma.auctionSnapshot.findFirst;
+  const count = prisma.auctionAnnouncement.count;
+  const items = prisma.auctionAnnouncement.findMany;
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.MAPTILER_API_KEY;
+  process.env.MAPTILER_API_KEY = "test-key";
+  prisma.auctionCollectionState.findUnique = (async () => ({ activeSnapshotId: "snapshot" })) as unknown as typeof collection;
+  prisma.auctionSnapshot.findFirst = (async () => ({
+    id: "snapshot", retiredAt: null, completedAt: new Date(), propertyRecordCount: 25,
+  })) as typeof snapshot;
+  prisma.auctionAnnouncement.count = (async () => 25) as typeof count;
+  prisma.auctionAnnouncement.findMany = (async (args: { skip?: number; where?: { city?: unknown } }) => {
+    assert.equal(args?.skip, 24);
+    assert.deepEqual(args?.where?.city, { contains: "Roma", mode: "insensitive" });
+    return [{
+      id: "1", description: "Casa", address: "Via Roma 1", city: "Roma", province: "RM",
+      startingPrice: null, auctionAt: new Date("2099-01-01T10:00:00Z"),
+      sourceUrl: "https://example.test/1",
+    }];
+  }) as unknown as typeof items;
+  globalThis.fetch = async () => Response.json({ features: [{ center: [12.5, 41.9] }] });
+
+  try {
+    const page = await AuctionsPage({ searchParams: Promise.resolve({
+      city: "Roma", snapshot: "snapshot", page: "2", view: "map",
+    }) });
+    let html = "";
+    const stream = new PassThrough();
+    stream.on("data", (chunk) => { html += chunk.toString(); });
+    await new Promise<void>((resolve, reject) => {
+      stream.on("end", resolve);
+      stream.on("error", reject);
+      const renderer = renderToPipeableStream(
+        <AppRouterContext.Provider value={{} as never}>{page}</AppRouterContext.Provider>,
+        { onAllReady() { renderer.pipe(stream); }, onError: reject },
+      );
+    });
+    assert.match(html, /Mappa degli annunci di aste immobiliari/);
+    assert.match(html, /name="view" value="map"/);
+    assert.match(html, /city=Roma&amp;snapshot=snapshot&amp;page=1&amp;view=map/);
+    assert.match(html, /city=Roma&amp;snapshot=snapshot&amp;page=2/);
+    assert.doesNotMatch(html, /test-key/);
+  } finally {
+    prisma.auctionCollectionState.findUnique = collection;
+    prisma.auctionSnapshot.findFirst = snapshot;
+    prisma.auctionAnnouncement.count = count;
+    prisma.auctionAnnouncement.findMany = items;
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.MAPTILER_API_KEY;
+    else process.env.MAPTILER_API_KEY = originalKey;
   }
 });

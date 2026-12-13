@@ -111,6 +111,14 @@ Mostra solo le vendite con data futura e senza esito registrato; gli annunci
 senza data verificabile o con un esito sono esclusi.
 
 1. Configura `DATABASE_URL` nel file `.env` per il database PostgreSQL.
+   Per abilitare la vista mappa configura anche `MAPTILER_API_KEY` con una
+   chiave MapTiler Geocoding API sul server. L'apertura della mappa invia gli
+   indirizzi pubblici degli annunci della pagina corrente a MapTiler e può
+   comportare costi o limiti del servizio: configura quote adeguate per la
+   chiave. Le risposte sono mantenute in cache per 24 ore. Le posizioni sono indicative; gli
+   annunci senza indirizzo, città o risultato di geocodifica non sono mostrati
+   sulla mappa, ma restano disponibili nell'elenco. La mappa usa le tessere
+   OpenStreetMap e mostra la stessa pagina e gli stessi filtri dell'elenco.
 2. Applica le migration e genera il client Prisma:
 
    ```powershell
