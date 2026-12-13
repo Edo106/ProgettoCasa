@@ -107,6 +107,8 @@ Se PowerShell blocca `npm.ps1`, sostituisci `npm` con `npm.cmd` e `npx` con
 La pagina `/aste` mostra gli annunci immobiliari raccolti dal Portale delle
 Vendite Pubbliche. Consente di filtrare per città, prezzo e data e rimanda
 all'annuncio originale per le informazioni ufficiali.
+Mostra solo le vendite con data futura e senza esito registrato; gli annunci
+senza data verificabile o con un esito sono esclusi.
 
 1. Configura `DATABASE_URL` nel file `.env` per il database PostgreSQL.
 2. Applica le migration e genera il client Prisma:

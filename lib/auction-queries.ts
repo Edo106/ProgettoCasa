@@ -91,17 +91,17 @@ export async function getAuctionResults(
 
   const where: Prisma.AuctionAnnouncementWhereInput = {
     snapshotId,
+    status: null,
+    auctionAt: {
+      gt: new Date(),
+      ...(filters.fromDate ? { gte: filters.fromDate } : {}),
+      ...(filters.toDateExclusive ? { lt: filters.toDateExclusive } : {}),
+    },
     ...(filters.city ? { city: { contains: filters.city, mode: "insensitive" } } : {}),
     ...(filters.minPrice || filters.maxPrice ? {
       startingPrice: {
         ...(filters.minPrice ? { gte: filters.minPrice } : {}),
         ...(filters.maxPrice ? { lte: filters.maxPrice } : {}),
-      },
-    } : {}),
-    ...(filters.fromDate || filters.toDateExclusive ? {
-      auctionAt: {
-        ...(filters.fromDate ? { gte: filters.fromDate } : {}),
-        ...(filters.toDateExclusive ? { lt: filters.toDateExclusive } : {}),
       },
     } : {}),
   };
@@ -117,7 +117,7 @@ export async function getAuctionResults(
   const expiredRun = collection?.latestRunState === "running" &&
     !!collection.leaseExpiresAt && collection.leaseExpiresAt.getTime() <= Date.now();
   return {
-    kind: count ? "results" as const : snapshot.propertyRecordCount ? "no-matches" as const : "empty" as const,
+    kind: count ? "results" as const : snapshot.propertyRecordCount && Object.keys(filters).length ? "no-matches" as const : "empty" as const,
     items,
     page,
     totalPages,
