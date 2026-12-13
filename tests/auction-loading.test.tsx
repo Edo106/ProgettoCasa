@@ -27,7 +27,9 @@ test("streams a loading indicator until filtered results, empty results or error
     const log = mock.method(console, "error", () => {});
 
     try {
-      const page = await AuctionsPage({ searchParams: Promise.resolve({ city: "Roma" }) });
+      const page = await AuctionsPage({ searchParams: Promise.resolve({
+        city: "Roma", minPrice: "100", maxPrice: "500", fromDate: "2026-01-01", toDate: "2026-12-31",
+      }) });
       let html = "";
       const stream = new PassThrough();
       stream.on("data", (chunk) => { html += chunk.toString(); });
@@ -46,6 +48,16 @@ test("streams a loading indicator until filtered results, empty results or error
       });
       await shell;
       await new Promise((resolve) => setImmediate(resolve));
+      const filters = html.match(/<details>(.*?)<\/details>/)?.[1];
+      assert.ok(filters, "filters should be in a closed details element");
+      assert.match(filters, /<summary[^>]*>Apri filtri<\/summary>/);
+      for (const [name, value] of Object.entries({
+        city: "Roma", minPrice: "100", maxPrice: "500", fromDate: "2026-01-01", toDate: "2026-12-31",
+      })) {
+        assert.match(filters, new RegExp(`name="${name}"[^>]*value="${value}"`));
+      }
+      assert.match(filters, /Applica filtri/);
+      assert.match(filters, /Cancella filtri/);
       assert.match(html, /Ricerca aste in corso/);
       assert.doesNotMatch(html, /Nessun annuncio corrisponde|non sono al momento disponibili/);
 

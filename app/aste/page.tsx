@@ -54,7 +54,14 @@ export default async function AuctionsPage({
         <p className="mb-4 text-sm text-zinc-600">
           Le informazioni sono indicative: il Portale delle Vendite Pubbliche è la fonte ufficiale per dettagli e partecipazione.
         </p>
-        <AuctionFiltersForm values={values} />
+        <details>
+          <summary className="cursor-pointer rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700">
+            Apri filtri
+          </summary>
+          <div className="mt-3">
+            <AuctionFiltersForm values={values} />
+          </div>
+        </details>
         {(parsed.error || pageError) && (
           <p role="alert" className="mt-3 text-sm text-red-700">{parsed.error || pageError}</p>
         )}
