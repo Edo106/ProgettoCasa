@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTransition, type FormEvent } from "react";
+import { AuctionSearchLoading } from "./auction-search-loading";
 
 type Props = {
   values: Record<string, string>;
@@ -13,8 +18,22 @@ const fields = [
 ];
 
 export function AuctionFiltersForm({ values }: Props) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = new URLSearchParams();
+    new FormData(event.currentTarget).forEach((value, key) => {
+      if (typeof value === "string") query.append(key, value);
+    });
+    startTransition(() => {
+      router.push(`/aste?${query.toString()}`);
+    });
+  }
+
   return (
-    <form action="/aste" method="get">
+    <form key={JSON.stringify(values)} action="/aste" method="get" onSubmit={handleSubmit}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {fields.map((field) => (
           <label key={field.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-zinc-700">
@@ -31,13 +50,14 @@ export function AuctionFiltersForm({ values }: Props) {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="submit" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        <button type="submit" disabled={isPending} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
           Applica filtri
         </button>
         <Link href="/aste" className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100">
           Cancella filtri
         </Link>
       </div>
+      {isPending && <div className="mt-3"><AuctionSearchLoading /></div>}
     </form>
   );
 }

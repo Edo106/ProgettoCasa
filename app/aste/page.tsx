@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AuctionCard } from "@/components/auction-card";
 import { AuctionFiltersForm } from "@/components/auction-filters-form";
+import { AuctionSearchLoading } from "@/components/auction-search-loading";
 import { getAuctionResults, parseAuctionFilters } from "@/lib/auction-queries";
 import { prisma } from "@/lib/prisma";
 
@@ -45,14 +47,6 @@ export default async function AuctionsPage({
       typeof params[key] === "string" ? params[key] : "",
     ]),
   );
-  const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
-  let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
-  try {
-    result = await getAuctionResults(prisma, "pvp", parsed.filters, page, snapshot);
-  } catch (error) {
-    console.error("Errore nel caricamento delle aste:", error);
-  }
-
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
       <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
@@ -66,6 +60,32 @@ export default async function AuctionsPage({
         )}
       </section>
 
+      <Suspense fallback={<AuctionSearchLoading />}>
+        <AuctionResults params={params} filters={parsed.filters} page={page} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function AuctionResults({
+  params,
+  filters,
+  page,
+}: {
+  params: SearchParams;
+  filters: ReturnType<typeof parseAuctionFilters>["filters"];
+  page: number;
+}) {
+  const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
+  let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
+  try {
+    result = await getAuctionResults(prisma, "pvp", filters, page, snapshot);
+  } catch (error) {
+    console.error("Errore nel caricamento delle aste:", error);
+  }
+
+  return (
+    <>
       {result?.lastSuccessfulAt && (
         <p className="mb-3 text-sm text-zinc-600">
           Ultimo aggiornamento completo: {dateFormatter.format(result.lastSuccessfulAt)}
@@ -109,6 +129,6 @@ export default async function AuctionsPage({
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
