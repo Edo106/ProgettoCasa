@@ -105,8 +105,8 @@ Se PowerShell blocca `npm.ps1`, sostituisci `npm` con `npm.cmd` e `npx` con
 ## Aste immobiliari
 
 La pagina `/aste` mostra gli annunci immobiliari raccolti dal Portale delle
-Vendite Pubbliche. Consente di filtrare per città, prezzo e data e rimanda
-all'annuncio originale per le informazioni ufficiali.
+Vendite Pubbliche e da Astalegale. Consente di filtrare per città, prezzo e data
+e rimanda agli annunci originali delle fonti disponibili.
 Mostra solo le vendite con data futura e senza esito registrato; gli annunci
 senza data verificabile o con un esito sono esclusi.
 
@@ -124,8 +124,12 @@ senza data verificabile o con un esito sono esclusi.
    npx tsx scripts/sync-auctions.ts
    ```
 
-L'aggiornamento può richiedere molto tempo perché il portale restituisce molte
-pagine. La pagina non mostra annunci prima del primo aggiornamento completato.
+L'aggiornamento può richiedere molto tempo perché i portali restituiscono molte
+pagine. Le inserzioni che Astalegale collega allo stesso annuncio PVP sono
+mostrate una volta sola, mantenendo entrambi i collegamenti originali. Gli
+annunci non collegati esplicitamente restano distinti: un indirizzo uguale non
+basta a stabilire che si tratti dello stesso lotto e della stessa vendita.
+La pagina non mostra annunci prima del primo aggiornamento completato.
 Se un aggiornamento fallisce, conserva gli ultimi risultati completi e mostra
 un avviso; i risultati più vecchi di 24 ore sono segnalati come non aggiornati.
 Il comando restituisce un codice di errore in caso di fallimento.

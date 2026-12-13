@@ -159,3 +159,65 @@ test("publishes source additions, changes, and removals in a new snapshot", asyn
   assert.deepEqual(records.map((record) => record.sourceId), ["2", "3"]);
   assert.equal(records[0].startingPrice?.toString(), "200");
 });
+
+test("merges explicit cross-source matches but keeps distinct lots at the same address", async () => {
+  const store = createStore();
+  const pvpPage = async () => ({
+    number: 0,
+    sourceIds: ["123"],
+    records: [{
+      sourceId: "123",
+      sourceUrl: "https://pvp.giustizia.it/pvp/it/detail_annuncio.page?idAnnuncio=123",
+      city: "Roma",
+      address: "Via Roma 1",
+      propertyCategory: "IMMOBILE_RESIDENZIALE",
+    }],
+    totalPages: 1,
+    totalElements: 1,
+    first: true,
+    last: true,
+  });
+  const astalegalePage = async () => ({
+    number: 0,
+    sourceIds: ["A123", "A124"],
+    records: [
+      {
+        sourceId: "A123",
+        sourceName: "astalegale",
+        identityKey: "pvp:123",
+        sourceUrl: "https://www.astalegale.net/Aste/Detail/A123",
+        city: "Roma",
+        address: "Via Roma 1",
+        propertyCategory: "Residenziale",
+      },
+      {
+        sourceId: "A124",
+        sourceName: "astalegale",
+        identityKey: "astalegale:A124",
+        sourceUrl: "https://www.astalegale.net/Aste/Detail/A124",
+        city: "Roma",
+        address: "Via Roma 1",
+        propertyCategory: "Residenziale",
+      },
+    ],
+    totalPages: 1,
+    totalElements: 2,
+    first: true,
+    last: true,
+  });
+
+  await synchronizeAuctions(store, pvpPage, astalegalePage);
+  const state = await prisma.auctionCollectionState.findUniqueOrThrow({
+    where: { id: store.collectionId },
+  });
+  assert.ok(state.activeSnapshotId);
+  const records = await prisma.auctionAnnouncement.findMany({
+    where: { snapshotId: state.activeSnapshotId },
+    include: { sources: { orderBy: { sourceName: "asc" } } },
+    orderBy: { sourceId: "asc" },
+  });
+
+  assert.equal(records.length, 2);
+  assert.deepEqual(records[0].sources.map((source) => source.sourceName), ["astalegale", "pvp"]);
+  assert.deepEqual(records[1].sources.map((source) => source.sourceName), ["astalegale"]);
+});

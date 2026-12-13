@@ -54,24 +54,39 @@ model AuctionSnapshot {
 }
 
 model AuctionAnnouncement {
-  id               String          @id @default(cuid())
+  id               String                      @id @default(cuid())
   snapshotId       String
   sourceId         String
+  sourceName       String                      @default("pvp")
+  identityKey      String
   sourceUrl        String
   description      String?
   city             String?
   province         String?
   address          String?
-  startingPrice    Decimal?        @db.Decimal(14, 2)
+  startingPrice    Decimal?                    @db.Decimal(14, 2)
   auctionAt        DateTime?
   status           String?
   propertyCategory String
-  snapshot         AuctionSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  snapshot         AuctionSnapshot             @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  sources          AuctionAnnouncementSource[]
 
-  @@unique([snapshotId, sourceId])
+  @@unique([snapshotId, identityKey])
   @@index([snapshotId, city])
   @@index([snapshotId, startingPrice])
   @@index([snapshotId, auctionAt, sourceId])
+}
+
+model AuctionAnnouncementSource {
+  id             String              @id @default(cuid())
+  announcementId String
+  sourceName     String
+  sourceId       String
+  sourceUrl      String
+  announcement   AuctionAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, sourceName, sourceId])
+  @@index([announcementId])
 }
 
 model AuctionSyncRun {
