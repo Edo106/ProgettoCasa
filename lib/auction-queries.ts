@@ -113,6 +113,12 @@ export async function getAuctionResults(
     orderBy: [{ auctionAt: { sort: "asc", nulls: "last" } }, { sourceId: "asc" }],
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
+    include: {
+      sources: {
+        select: { sourceName: true, sourceUrl: true },
+        orderBy: { sourceName: "asc" },
+      },
+    },
   });
   const expiredRun = collection?.latestRunState === "running" &&
     !!collection.leaseExpiresAt && collection.leaseExpiresAt.getTime() <= Date.now();
