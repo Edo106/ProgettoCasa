@@ -7,6 +7,8 @@ const auction: AuctionAnnouncement = {
   id: "1",
   snapshotId: "snapshot",
   sourceId: "123",
+  sourceName: "pvp",
+  identityKey: "pvp:123",
   sourceUrl: "https://example.test/123",
   description: "Appartamento",
   address: "Via Roma 1",
