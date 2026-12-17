@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuctionCard } from "@/components/auction-card";
+import { AuctionListView } from "@/components/auction-list-view";
 import { AuctionFiltersForm } from "@/components/auction-filters-form";
 import { AuctionMap } from "@/components/auction-map";
 import { AuctionSearchLoading } from "@/components/auction-search-loading";
@@ -20,13 +21,33 @@ const dateFormatter = new Intl.DateTimeFormat("it-IT", {
 
 function resultsUrl(params: SearchParams, snapshotId: string, page: number, view: string) {
   const query = new URLSearchParams();
-  for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction"]) {
     const value = params[key];
     if (typeof value === "string" && value) query.set(key, value);
   }
   query.set("snapshot", snapshotId);
   query.set("page", String(page));
-  if (view === "map") query.set("view", "map");
+  query.set("view", view);
+  return `/aste?${query.toString()}`;
+}
+
+function buildSortUrl(params: SearchParams, column: string) {
+  const query = new URLSearchParams();
+  const currentSort = typeof params.sort === "string" ? params.sort : "";
+  const currentDirection = typeof params.direction === "string" ? params.direction : "asc";
+  
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "view", "snapshot", "page"]) {
+    const value = params[key];
+    if (typeof value === "string" && value) query.set(key, value);
+  }
+  
+  if (currentSort === column) {
+    query.set("direction", currentDirection === "asc" ? "desc" : "asc");
+  } else {
+    query.set("direction", "asc");
+  }
+  query.set("sort", column);
+  
   return `/aste?${query.toString()}`;
 }
 
@@ -45,7 +66,7 @@ export default async function AuctionsPage({
     ? "La pagina richiesta non è valida."
     : null;
   const values = Object.fromEntries(
-    ["city", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) => [
+    ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) => [
       key,
       typeof params[key] === "string" ? params[key] : "",
     ]),
@@ -87,10 +108,12 @@ async function AuctionResults({
   page: number;
 }) {
   const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
-  const view = params.view === "map" ? "map" : "list";
+  const view = params.view === "map" ? "map" : params.view === "list" ? "list" : "grid";
+  const sort = typeof params.sort === "string" ? params.sort : undefined;
+  const direction = params.direction === "desc" ? "desc" : "asc";
   let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
   try {
-    result = await getAuctionResults(prisma, "pvp", filters, page, snapshot);
+    result = await getAuctionResults(prisma, "pvp", filters, page, snapshot, sort, direction);
   } catch (error) {
     console.error("Errore nel caricamento delle aste:", error);
   }
@@ -130,10 +153,18 @@ async function AuctionResults({
       ) : (
         <>
           <nav aria-label="Visualizzazione annunci" className="mb-4 flex gap-2 text-sm">
-            <Link aria-current={view === "list" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "list")}>Elenco</Link>
+            <Link aria-current={view === "list" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "list")}>Tabella</Link>
+            <Link aria-current={view === "grid" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "grid")}>Schede</Link>
             <Link aria-current={view === "map" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "map")}>Mappa</Link>
           </nav>
           {view === "list" ? (
+            <AuctionListView
+              items={result.items}
+              currentSort={sort as "city" | "propertyCategory" | "startingPrice" | "auctionAt" | undefined}
+              currentDirection={direction}
+              buildSortUrl={(column) => buildSortUrl(params, column)}
+            />
+          ) : view === "grid" ? (
             <section aria-label="Annunci di aste immobiliari" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {result.items.map((auction) => <AuctionCard key={auction.id} auction={auction} />)}
             </section>
