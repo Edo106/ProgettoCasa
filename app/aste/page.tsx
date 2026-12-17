@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuctionCard } from "@/components/auction-card";
+import { AuctionListView } from "@/components/auction-list-view";
 import { AuctionFiltersForm } from "@/components/auction-filters-form";
 import { getAuctionResults, parseAuctionFilters } from "@/lib/auction-queries";
 import { prisma } from "@/lib/prisma";
@@ -16,12 +17,32 @@ const dateFormatter = new Intl.DateTimeFormat("it-IT", {
 
 function paginationUrl(params: SearchParams, snapshotId: string, page: number) {
   const query = new URLSearchParams();
-  for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "view", "sort", "direction"]) {
     const value = params[key];
     if (typeof value === "string" && value) query.set(key, value);
   }
   query.set("snapshot", snapshotId);
   query.set("page", String(page));
+  return `/aste?${query.toString()}`;
+}
+
+function buildSortUrl(params: SearchParams, column: string) {
+  const query = new URLSearchParams();
+  const currentSort = typeof params.sort === "string" ? params.sort : "";
+  const currentDirection = typeof params.direction === "string" ? params.direction : "asc";
+  
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "view", "snapshot", "page"]) {
+    const value = params[key];
+    if (typeof value === "string" && value) query.set(key, value);
+  }
+  
+  if (currentSort === column) {
+    query.set("direction", currentDirection === "asc" ? "desc" : "asc");
+  } else {
+    query.set("direction", "asc");
+  }
+  query.set("sort", column);
+  
   return `/aste?${query.toString()}`;
 }
 
@@ -40,15 +61,19 @@ export default async function AuctionsPage({
     ? "La pagina richiesta non è valida."
     : null;
   const values = Object.fromEntries(
-    ["city", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) => [
+    ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) => [
       key,
       typeof params[key] === "string" ? params[key] : "",
     ]),
   );
   const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
+  const view = (typeof params.view === "string" && params.view === "list") ? "list" : "grid";
+  const sort = (typeof params.sort === "string") ? params.sort : undefined;
+  const direction = (typeof params.direction === "string" && params.direction === "desc") ? "desc" : "asc";
+  
   let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
   try {
-    result = await getAuctionResults(prisma, "pvp", parsed.filters, page, snapshot);
+    result = await getAuctionResults(prisma, "pvp", parsed.filters, page, snapshot, sort, direction);
   } catch (error) {
     console.error("Errore nel caricamento delle aste:", error);
   }
@@ -93,9 +118,46 @@ export default async function AuctionsPage({
         </p>
       ) : (
         <>
-          <section aria-label="Annunci di aste immobiliari" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {result.items.map((auction) => <AuctionCard key={auction.id} auction={auction} />)}
-          </section>
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-300 w-fit p-1">
+            <Link
+              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "list"]])).toString()}`}
+              className={`inline-flex items-center justify-center rounded px-3 py-2 ${
+                view === "list"
+                  ? "bg-blue-600 text-white"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+              aria-label="Visualizza in righe"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+              </svg>
+            </Link>
+            <Link
+              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "grid"]])).toString()}`}
+              className={`inline-flex items-center justify-center rounded px-3 py-2 ${
+                view === "grid"
+                  ? "bg-blue-600 text-white"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+              aria-label="Visualizza in griglia"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M3 4a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3zm8-8a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-3z" />
+              </svg>
+            </Link>
+          </div>
+          {view === "list" ? (
+            <AuctionListView 
+              items={result.items}
+              currentSort={sort as any}
+              currentDirection={direction as any}
+              buildSortUrl={(column) => buildSortUrl(params, column)}
+            />
+          ) : (
+            <section aria-label="Annunci di aste immobiliari" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {result.items.map((auction) => <AuctionCard key={auction.id} auction={auction} />)}
+            </section>
+          )}
           {result.totalPages > 1 && result.snapshotId && (
             <nav aria-label="Pagine degli annunci" className="mt-6 flex items-center justify-between gap-3 text-sm">
               {result.page > 1

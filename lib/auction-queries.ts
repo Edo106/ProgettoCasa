@@ -5,6 +5,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 export type AuctionFilters = {
   city?: string;
+  propertyCategory?: string;
   minPrice?: Prisma.Decimal;
   maxPrice?: Prisma.Decimal;
   fromDate?: Date;
@@ -18,11 +19,12 @@ export function parseAuctionFilters(params: SearchParams): {
   filters: AuctionFilters;
   error: string | null;
 } {
-  const keys = ["city", "minPrice", "maxPrice", "fromDate", "toDate"] as const;
+  const keys = ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"] as const;
   if (keys.some((key) => Array.isArray(params[key]))) {
     return { filters: {}, error: "I filtri devono avere un solo valore." };
   }
   const city = typeof params.city === "string" ? params.city.trim() : "";
+  const propertyCategory = typeof params.propertyCategory === "string" ? params.propertyCategory.trim() : "";
   const min = typeof params.minPrice === "string" ? params.minPrice.trim() : "";
   const max = typeof params.maxPrice === "string" ? params.maxPrice.trim() : "";
   const from = typeof params.fromDate === "string" ? params.fromDate.trim() : "";
@@ -51,6 +53,7 @@ export function parseAuctionFilters(params: SearchParams): {
   return {
     filters: {
       ...(city ? { city } : {}),
+      ...(propertyCategory ? { propertyCategory } : {}),
       ...(minPrice ? { minPrice } : {}),
       ...(maxPrice ? { maxPrice } : {}),
       ...(fromDate ? { fromDate } : {}),
@@ -66,6 +69,8 @@ export async function getAuctionResults(
   filters: AuctionFilters,
   requestedPage: number,
   requestedSnapshot?: string,
+  sortColumn?: string,
+  sortDirection: "asc" | "desc" = "asc",
 ) {
   const collection = await db.auctionCollectionState.findUnique({
     where: { id: collectionId },
@@ -92,6 +97,7 @@ export async function getAuctionResults(
   const where: Prisma.AuctionAnnouncementWhereInput = {
     snapshotId,
     ...(filters.city ? { city: { contains: filters.city, mode: "insensitive" } } : {}),
+    ...(filters.propertyCategory ? { propertyCategory: { contains: filters.propertyCategory, mode: "insensitive" } } : {}),
     ...(filters.minPrice || filters.maxPrice ? {
       startingPrice: {
         ...(filters.minPrice ? { gte: filters.minPrice } : {}),
@@ -108,9 +114,21 @@ export async function getAuctionResults(
   const count = await db.auctionAnnouncement.count({ where });
   const totalPages = Math.ceil(count / PAGE_SIZE);
   const page = Math.max(1, Math.min(requestedPage, totalPages || 1));
+  
+  const orderByMap: Record<string, any> = {
+    city: { city: sortDirection },
+    propertyCategory: { propertyCategory: sortDirection },
+    startingPrice: { startingPrice: { sort: sortDirection, nulls: "last" } },
+    auctionAt: { auctionAt: { sort: sortDirection, nulls: "last" } },
+  };
+  
+  const orderBy = sortColumn && orderByMap[sortColumn]
+    ? [orderByMap[sortColumn], { sourceId: "asc" }]
+    : [{ auctionAt: { sort: "asc", nulls: "last" } }, { sourceId: "asc" }];
+  
   const items = await db.auctionAnnouncement.findMany({
     where,
-    orderBy: [{ auctionAt: { sort: "asc", nulls: "last" } }, { sourceId: "asc" }],
+    orderBy,
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
   });

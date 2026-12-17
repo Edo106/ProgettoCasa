@@ -6,6 +6,7 @@ type Props = {
 
 const fields = [
   { name: "city", label: "Città", type: "text" },
+  { name: "propertyCategory", label: "Tipologia", type: "select", options: ["IMMOBILE_RESIDENZIALE", "IMMOBILE_COMMERCIALE", "IMMOBILE_INDUSTRIALE", "IMPIANTO_SPORTIVO", "ALTRA_CATEGORIA"] },
   { name: "minPrice", label: "Prezzo minimo (€)", type: "number" },
   { name: "maxPrice", label: "Prezzo massimo (€)", type: "number" },
   { name: "fromDate", label: "Data asta da", type: "date" },
@@ -15,18 +16,33 @@ const fields = [
 export function AuctionFiltersForm({ values }: Props) {
   return (
     <form action="/aste" method="get">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {fields.map((field) => (
           <label key={field.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-zinc-700">
             {field.label}
-            <input
-              type={field.type}
-              name={field.name}
-              defaultValue={values[field.name] ?? ""}
-              min={field.type === "number" ? "0" : undefined}
-              step={field.type === "number" ? "0.01" : undefined}
-              className="min-w-0 rounded-md border border-zinc-300 px-3 py-2 font-normal"
-            />
+            {field.type === "select" ? (
+              <select
+                name={field.name}
+                defaultValue={values[field.name] ?? ""}
+                className="min-w-0 rounded-md border border-zinc-300 px-3 py-2 font-normal"
+              >
+                <option value="">Seleziona...</option>
+                {(field.options || []).map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type={field.type}
+                name={field.name}
+                defaultValue={values[field.name] ?? ""}
+                min={field.type === "number" ? "0" : undefined}
+                step={field.type === "number" && (field.name === "minPrice" || field.name === "maxPrice") ? "1000" : field.type === "number" ? "0.01" : undefined}
+                className="min-w-0 rounded-md border border-zinc-300 px-3 py-2 font-normal"
+              />
+            )}
           </label>
         ))}
       </div>
