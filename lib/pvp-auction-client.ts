@@ -84,6 +84,8 @@ function normalize(value: unknown): { id: string; record: AuctionRecord | null }
     id,
     record: {
       sourceId: id,
+      sourceName: "pvp",
+      identityKey: `pvp:${id}`,
       sourceUrl: `https://pvp.giustizia.it/pvp/it/detail_annuncio.page?idAnnuncio=${id}`,
       description: text(item.descLotto, "description"),
       city: text(address.descComune, "city") ?? text(address.citta, "city"),

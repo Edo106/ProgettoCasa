@@ -54,7 +54,7 @@ export function AuctionListView({
     );
   };
 
-  const SortableHeader = ({ column, label }: { column: SortColumn; label: string }) => (
+  const sortableHeader = (column: SortColumn, label: string) => (
     <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900">
       <Link href={buildSortUrl(column)} className="inline-flex items-center hover:text-blue-600">
         {label}
@@ -68,10 +68,10 @@ export function AuctionListView({
       <table className="w-full">
         <thead>
           <tr className="border-b border-zinc-200 bg-zinc-50">
-            <SortableHeader column="city" label="Località" />
-            <SortableHeader column="propertyCategory" label="Tipologia" />
-            <SortableHeader column="startingPrice" label="Prezzo" />
-            <SortableHeader column="auctionAt" label="Data Asta" />
+            {sortableHeader("city", "Località")}
+            {sortableHeader("propertyCategory", "Tipologia")}
+            {sortableHeader("startingPrice", "Prezzo")}
+            {sortableHeader("auctionAt", "Data Asta")}
             <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900">Esito</th>
             <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900"></th>
           </tr>
