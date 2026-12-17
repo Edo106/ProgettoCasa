@@ -1,3 +1,5 @@
+SET statement_timeout = 0;
+
 ALTER TABLE "public"."AuctionAnnouncement"
 ADD COLUMN "sourceName" TEXT NOT NULL DEFAULT 'pvp',
 ADD COLUMN "identityKey" TEXT NOT NULL DEFAULT '';
@@ -39,3 +41,5 @@ INSERT INTO "public"."AuctionAnnouncementSource" (
 )
 SELECT 'legacy-' || "id", "id", "sourceName", "sourceId", "sourceUrl"
 FROM "public"."AuctionAnnouncement";
+
+RESET statement_timeout;
