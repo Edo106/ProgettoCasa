@@ -112,43 +112,41 @@ export default async function AuctionsPage({
           </form>
         </div>
         <div className="bg-zinc-50 px-4 py-3 text-zinc-900 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
-              {[
-                { label: "Tutti", value: "" },
-                { label: "Commerciali", value: "IMMOBILE_COMMERCIALE" },
-                { label: "Residenziali", value: "IMMOBILE_RESIDENZIALE" },
-                { label: "Industriali", value: "IMMOBILE_INDUSTRIALE" },
-              ].map((chip) => {
-                const active = (values.propertyCategory || "") === chip.value;
-                const query = new URLSearchParams();
-                for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
-                  if (values[key]) query.set(key, values[key]);
-                }
-                if (chip.value) query.set("propertyCategory", chip.value);
-                const qs = query.toString();
-                return (
-                  <Link
-                    key={chip.label}
-                    href={qs ? `/aste?${qs}` : "/aste"}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold shadow-sm ${
-                      active ? "bg-teal-800 text-white" : "bg-white text-zinc-700 hover:bg-zinc-100"
-                    }`}
-                  >
-                    {chip.label}
-                  </Link>
-                );
-              })}
-            </div>
-            <details>
-              <summary className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-teal-200 bg-white px-3 py-1.5 text-sm font-medium text-teal-900 hover:bg-teal-50">
-                Filtri avanzati
-              </summary>
-              <div className="mt-3">
-                <AuctionFiltersForm values={values} view={params.view === "map" ? "map" : "list"} />
-              </div>
-            </details>
+          <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
+            {[
+              { label: "Tutti", value: "" },
+              { label: "Commerciali", value: "IMMOBILE_COMMERCIALE" },
+              { label: "Residenziali", value: "IMMOBILE_RESIDENZIALE" },
+              { label: "Industriali", value: "IMMOBILE_INDUSTRIALE" },
+            ].map((chip) => {
+              const active = (values.propertyCategory || "") === chip.value;
+              const query = new URLSearchParams();
+              for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
+                if (values[key]) query.set(key, values[key]);
+              }
+              if (chip.value) query.set("propertyCategory", chip.value);
+              const qs = query.toString();
+              return (
+                <Link
+                  key={chip.label}
+                  href={qs ? `/aste?${qs}` : "/aste"}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold shadow-sm ${
+                    active ? "bg-teal-800 text-white" : "bg-white text-zinc-700 hover:bg-zinc-100"
+                  }`}
+                >
+                  {chip.label}
+                </Link>
+              );
+            })}
           </div>
+          <details className="mt-1 w-full">
+            <summary className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-teal-200 bg-white px-3 py-1.5 text-sm font-medium text-teal-900 hover:bg-teal-50">
+              Filtri avanzati
+            </summary>
+            <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-3 sm:p-4">
+              <AuctionFiltersForm values={values} view={params.view === "map" ? "map" : "list"} />
+            </div>
+          </details>
           {(parsed.error || pageError) && (
             <p role="alert" className="mt-2 text-sm text-red-700">{parsed.error || pageError}</p>
           )}
