@@ -137,13 +137,18 @@ async function AuctionResults({
     <>
       {result?.lastSuccessfulAt && (
         <p className="mb-3 text-sm text-zinc-600">
-          Ultimo aggiornamento completo: {dateFormatter.format(result.lastSuccessfulAt)}
+          Ultimo aggiornamento completato: {dateFormatter.format(result.lastSuccessfulAt)}
         </p>
       )}
       {(result?.stale || result?.updateFailed) && (
         <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           {result.updateFailed ? "L&apos;ultimo aggiornamento non è riuscito. " : ""}
-          {result.stale ? "I dati potrebbero non essere aggiornati." : "Sono mostrati i dati dell'ultimo aggiornamento completo."}
+          {result.stale ? "I dati potrebbero non essere aggiornati." : "Sono mostrati i dati dell'ultimo aggiornamento riuscito."}
+        </p>
+      )}
+      {result?.sourceIncomplete && (
+        <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Alcune fonti non sono disponibili o non sono state aggiornate completamente.
         </p>
       )}
       {!result || result.kind === "unavailable" ? (

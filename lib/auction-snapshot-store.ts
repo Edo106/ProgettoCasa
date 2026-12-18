@@ -212,7 +212,8 @@ export class AuctionSnapshotStore {
     return addedCount;
   }
 
-  async publish(run: AuctionRun, sourceCount: number, propertyCount: number) {
+  /** Publishes collected records and records whether an optional source was incomplete. */
+  async publish(run: AuctionRun, sourceCount: number, propertyCount: number, sourceIncomplete = false) {
     await this.db.$transaction(async (tx) => {
       await this.renew(tx, run);
       const snapshot = await tx.auctionSnapshot.findUniqueOrThrow({
@@ -246,7 +247,11 @@ export class AuctionSnapshotStore {
       });
       await tx.auctionSyncRun.update({
         where: { id: run.runId },
-        data: { state: "succeeded", finishedAt: now },
+        data: {
+          state: "succeeded",
+          finishedAt: now,
+          errorSummary: sourceIncomplete ? "Astalegale source unavailable or incomplete" : null,
+        },
       });
       await tx.auctionCollectionState.update({
         where: { id: this.collectionId },

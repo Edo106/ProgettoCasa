@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { PrismaClient } from "@prisma/client";
+import { getAuctionResults } from "../lib/auction-queries";
 import { AuctionSnapshotStore } from "../lib/auction-snapshot-store";
 import { synchronizeAuctions } from "../lib/auction-sync";
 
@@ -105,29 +106,59 @@ test("keeps a replaced snapshot for 24 hours before cleanup", async () => {
   assert.ok(await prisma.auctionSnapshot.findUnique({ where: { id: second.snapshotId } }));
 });
 
-test("retains the last snapshot when source page totals change", async () => {
+test("publishes when source totals grow and records repeat across pages", async () => {
   const store = createStore();
-  const first = await store.start();
-  await store.publish(first, 0, 0);
+  const pages = [["1"], ["1", "2"], ["3"]];
+  await synchronizeAuctions(store, async (number) => {
+    const sourceIds = pages[number];
+    return {
+      number,
+      sourceIds,
+      records: sourceIds.map((sourceId) => ({
+        sourceId,
+        sourceUrl: `https://example.test/${sourceId}`,
+        propertyCategory: "IMMOBILE_RESIDENZIALE",
+      })),
+      totalPages: number === 0 ? 2 : 3,
+      totalElements: number === 0 ? 2 : 3,
+      first: number === 0,
+      last: number === 2,
+    };
+  });
+  const state = await prisma.auctionCollectionState.findUniqueOrThrow({
+    where: { id: store.collectionId },
+    include: { activeSnapshot: true },
+  });
+  assert.equal(state.latestRunState, "succeeded");
+  assert.equal(state.activeSnapshot?.sourceRecordCount, 4);
+  assert.equal(state.activeSnapshot?.propertyRecordCount, 3);
+  const records = await prisma.auctionAnnouncement.findMany({
+    where: { snapshotId: state.activeSnapshotId! },
+    orderBy: { sourceId: "asc" },
+  });
+  assert.deepEqual(records.map((record) => record.sourceId), ["1", "2", "3"]);
+});
 
-  await assert.rejects(
-    synchronizeAuctions(store, async (number) => ({
+test("stops at the current last page when source totals shrink", async () => {
+  const store = createStore();
+  const visited: number[] = [];
+  await synchronizeAuctions(store, async (number) => {
+    visited.push(number);
+    return {
       number,
       sourceIds: [String(number + 1)],
       records: [],
-      totalPages: 2,
-      totalElements: number === 0 ? 2 : 3,
+      totalPages: number === 0 ? 3 : 2,
+      totalElements: number === 0 ? 3 : 2,
       first: number === 0,
       last: number === 1,
-    })),
-    /totals changed/i,
-  );
+    };
+  });
+  assert.deepEqual(visited, [0, 1]);
   const state = await prisma.auctionCollectionState.findUniqueOrThrow({
     where: { id: store.collectionId },
-    include: { latestRun: true },
   });
-  assert.equal(state.activeSnapshotId, first.snapshotId);
-  assert.equal(state.latestRunState, "failed");
+  assert.equal(state.latestRunState, "succeeded");
 });
 
 test("publishes source additions, changes, and removals in a new snapshot", async () => {
@@ -158,6 +189,128 @@ test("publishes source additions, changes, and removals in a new snapshot", asyn
   });
   assert.deepEqual(records.map((record) => record.sourceId), ["2", "3"]);
   assert.equal(records[0].startingPrice?.toString(), "200");
+});
+
+test("excludes past auctions from both sources while preserving source counts and undated records", async () => {
+  const store = createStore();
+  const page = (sourceName: string) => async () => {
+    const records = [
+      { sourceId: `${sourceName}-past`, auctionAt: new Date("2000-01-01T00:00:00Z") },
+      { sourceId: `${sourceName}-future`, auctionAt: new Date("2100-01-01T00:00:00Z") },
+      { sourceId: `${sourceName}-undated`, auctionAt: null },
+    ].map((record) => ({
+      ...record,
+      sourceName,
+      sourceUrl: `https://example.test/${record.sourceId}`,
+      propertyCategory: "IMMOBILE_RESIDENZIALE",
+    }));
+    return {
+      number: 0,
+      sourceIds: records.map((record) => record.sourceId),
+      records,
+      totalPages: 1,
+      totalElements: records.length,
+      first: true,
+      last: true,
+    };
+  };
+
+  await synchronizeAuctions(store, page("pvp"), page("astalegale"));
+  const state = await prisma.auctionCollectionState.findUniqueOrThrow({
+    where: { id: store.collectionId },
+    include: { activeSnapshot: true, latestRun: true },
+  });
+  assert.ok(state.activeSnapshotId);
+  const records = await prisma.auctionAnnouncement.findMany({
+    where: { snapshotId: state.activeSnapshotId },
+    orderBy: { sourceId: "asc" },
+  });
+  assert.deepEqual(records.map((record) => record.sourceId), [
+    "astalegale-future", "astalegale-undated", "pvp-future", "pvp-undated",
+  ]);
+  assert.equal(state.activeSnapshot?.sourceRecordCount, 6);
+  assert.equal(state.activeSnapshot?.propertyRecordCount, 4);
+  assert.equal(state.latestRun?.state, "succeeded");
+});
+
+test("publishes primary and already fetched records when Astalegale fails", async () => {
+  for (const failAt of [0, 1]) {
+    const store = createStore();
+    const page = (sourceName: string) => ({
+      number: 0,
+      sourceIds: [sourceName],
+      records: [{
+        sourceId: sourceName,
+        sourceName,
+        sourceUrl: `https://example.test/${sourceName}`,
+        auctionAt: new Date("2100-01-01T00:00:00Z"),
+        propertyCategory: "IMMOBILE_RESIDENZIALE",
+      }],
+      totalPages: sourceName === "pvp" ? 1 : 2,
+      totalElements: sourceName === "pvp" ? 1 : 2,
+      first: true,
+      last: sourceName === "pvp",
+    });
+
+    await synchronizeAuctions(store, async () => page("pvp"), async (number) => {
+      if (number === failAt) throw new Error("Astalegale unavailable");
+      return page("astalegale");
+    });
+    const result = await getAuctionResults(prisma, store.collectionId, {}, 1);
+    assert.equal(result.kind, "results");
+    assert.equal(result.sourceIncomplete, true);
+    assert.deepEqual(result.items.map((item) => item.sourceId).sort(),
+      failAt === 0 ? ["pvp"] : ["astalegale", "pvp"]);
+    const state = await prisma.auctionCollectionState.findUniqueOrThrow({
+      where: { id: store.collectionId },
+      include: { latestRun: true },
+    });
+    assert.equal(state.latestRunState, "succeeded");
+    assert.match(state.latestRun?.errorSummary ?? "", /Astalegale/);
+  }
+});
+
+test("preserves the previous snapshot when the primary source fails", async () => {
+  const store = createStore();
+  const previous = await store.start();
+  await store.publish(previous, 0, 0);
+  await assert.rejects(
+    synchronizeAuctions(store, async () => { throw new Error("PVP unavailable"); }),
+    /PVP unavailable/,
+  );
+  const state = await prisma.auctionCollectionState.findUniqueOrThrow({
+    where: { id: store.collectionId },
+  });
+  assert.equal(state.activeSnapshotId, previous.snapshotId);
+  assert.equal(state.latestRunState, "failed");
+});
+
+test("does not suppress storage failures while processing Astalegale", async () => {
+  const store = createStore();
+  const addPage = store.addPage.bind(store);
+  store.addPage = async (run, records, sourceCount) => {
+    if (records.some((record) => record.sourceName === "astalegale")) {
+      throw new Error("Database unavailable");
+    }
+    return addPage(run, records, sourceCount);
+  };
+  const emptyPage = {
+    number: 0, sourceIds: [], records: [], totalPages: 0, totalElements: 0, first: true, last: true,
+  };
+  await assert.rejects(synchronizeAuctions(store, async () => emptyPage, async () => ({
+    number: 0,
+    sourceIds: ["a"],
+    records: [{
+      sourceId: "a", sourceName: "astalegale", sourceUrl: "https://example.test/a",
+      propertyCategory: "IMMOBILE_RESIDENZIALE",
+    }],
+    totalPages: 1, totalElements: 1, first: true, last: true,
+  })), /Database unavailable/);
+  const state = await prisma.auctionCollectionState.findUniqueOrThrow({
+    where: { id: store.collectionId },
+  });
+  assert.equal(state.activeSnapshotId, null);
+  assert.equal(state.latestRunState, "failed");
 });
 
 test("merges explicit cross-source matches but keeps distinct lots at the same address", async () => {

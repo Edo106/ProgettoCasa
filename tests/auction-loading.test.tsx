@@ -7,7 +7,7 @@ import AuctionsPage from "../app/aste/page";
 import { prisma } from "../lib/prisma";
 
 test("streams a loading indicator until filtered results, empty results or errors are ready", async () => {
-  for (const outcome of ["results", "empty", "error"] as const) {
+  for (const outcome of ["results", "empty", "error", "partial"] as const) {
     let finish!: () => void;
     const pending = new Promise<void>((resolve) => { finish = resolve; });
     const collection = prisma.auctionCollectionState.findUnique;
@@ -21,7 +21,8 @@ test("streams a loading indicator until filtered results, empty results or error
     }) as unknown as typeof collection;
     prisma.auctionSnapshot.findFirst = (async () => ({
       id: "snapshot", retiredAt: null, completedAt: new Date(), propertyRecordCount: 1,
-    })) as typeof snapshot;
+      run: outcome === "partial" ? { errorSummary: "Astalegale incomplete" } : null,
+    })) as unknown as typeof snapshot;
     prisma.auctionAnnouncement.count = (async () => outcome === "empty" ? 0 : 1) as typeof count;
     prisma.auctionAnnouncement.findMany = (async () => []) as unknown as typeof items;
     const log = mock.method(console, "error", () => {});
@@ -68,6 +69,7 @@ test("streams a loading indicator until filtered results, empty results or error
       if (outcome === "empty") assert.match(html, /Nessun annuncio corrisponde ai filtri/);
       if (outcome === "error") assert.match(html, /Gli annunci delle aste non sono al momento disponibili/);
       if (outcome === "results") assert.match(html, /Annunci di aste immobiliari/);
+      if (outcome === "partial") assert.match(html, /Alcune fonti non sono disponibili/);
     } finally {
       prisma.auctionCollectionState.findUnique = collection;
       prisma.auctionSnapshot.findFirst = snapshot;

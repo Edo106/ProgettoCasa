@@ -54,11 +54,9 @@ export function AuctionCard({ auction }: { auction: AuctionCardRecord }) {
             rel="noopener noreferrer"
             className="inline-flex w-fit rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
-            Vedi annuncio originale{source.sourceName === "astalegale"
-              ? " — Astalegale"
-              : source.sourceName === "pvp"
-                ? " — Portale delle Vendite Pubbliche"
-                : ` — ${source.sourceName}`}
+            {source.sourceName === "pvp"
+              ? "Dettaglio"
+              : `Vedi annuncio originale — ${source.sourceName === "astalegale" ? "Astalegale" : source.sourceName}`}
           </a>
         ))}
       </div>

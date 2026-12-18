@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AuctionCard } from "../components/auction-card";
+import { AuctionListView } from "../components/auction-list-view";
 
 test("shows unavailable fields and links to the original announcement", () => {
   const html = renderToStaticMarkup(
@@ -24,6 +25,7 @@ test("shows unavailable fields and links to the original announcement", () => {
   assert.match(html, /Prezzo non disponibile/);
   assert.match(html, /Data asta:.*Non disponibile/);
   assert.match(html, /idAnnuncio=123/);
+  assert.match(html, />Dettaglio<\/a>/);
 });
 
 test("shows each original source link for a merged announcement", () => {
@@ -50,5 +52,21 @@ test("shows each original source link for a merged announcement", () => {
   );
   assert.match(html, /idAnnuncio=123/);
   assert.match(html, /Aste\/Detail\/A123/);
+  assert.match(html, />Dettaglio<\/a>/);
   assert.match(html, /Vedi annuncio originale — Astalegale/);
+});
+
+test("places the original announcement link in the first table column", () => {
+  const html = renderToStaticMarkup(
+    <AuctionListView
+      items={[{
+        id: "row-1", snapshotId: "snapshot-1", sourceId: "123", sourceName: "pvp",
+        identityKey: "pvp:123", sourceUrl: "https://example.test/123",
+        description: null, city: "Roma", province: "RM", address: null,
+        startingPrice: null, auctionAt: null, status: null, propertyCategory: "IMMOBILE",
+      }]}
+      buildSortUrl={() => "/aste"}
+    />,
+  );
+  assert.match(html, /<tbody><tr[^>]*><td[^>]*><a href="https:\/\/example\.test\/123"[^>]*>Dettagli<\/a><\/td>/);
 });
