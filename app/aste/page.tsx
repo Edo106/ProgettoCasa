@@ -83,13 +83,13 @@ export default async function AuctionsPage({
   );
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-      <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
-        <h1 className="mb-2 text-2xl font-bold text-zinc-900">Aste immobiliari</h1>
+      <section className="mb-6 rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-amber-50 p-4">
+        <h1 className="mb-2 text-2xl font-bold text-teal-950">Aste immobiliari</h1>
         <p className="mb-4 text-sm text-zinc-600">
           Le informazioni sono indicative: il Portale delle Vendite Pubbliche è la fonte ufficiale per dettagli e partecipazione.
         </p>
         <details>
-          <summary className="cursor-pointer rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700">
+          <summary className="cursor-pointer rounded-md border border-teal-200 bg-white px-3 py-2 text-sm font-medium text-teal-900 hover:bg-teal-50">
             Apri filtri
           </summary>
           <div className="mt-3">
@@ -135,45 +135,29 @@ async function AuctionResults({
 
   return (
     <>
-      {result?.lastSuccessfulAt && (
-        <p className="mb-3 text-sm text-zinc-600">
-          Ultimo aggiornamento completato: {dateFormatter.format(result.lastSuccessfulAt)}
-        </p>
-      )}
-      {(result?.stale || result?.updateFailed) && (
-        <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          {result.updateFailed ? "L&apos;ultimo aggiornamento non è riuscito. " : ""}
-          {result.stale ? "I dati potrebbero non essere aggiornati." : "Sono mostrati i dati dell'ultimo aggiornamento riuscito."}
-        </p>
-      )}
-      {result?.sourceIncomplete && (
-        <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          Alcune fonti non sono disponibili o non sono state aggiornate completamente.
-        </p>
-      )}
       {!result || result.kind === "unavailable" ? (
         <p className="rounded-xl border border-zinc-200 bg-white p-6 text-zinc-700">
           Gli annunci delle aste non sono al momento disponibili. Riprova più tardi.
         </p>
       ) : result.kind === "expired" ? (
         <p className="rounded-xl border border-zinc-200 bg-white p-6 text-zinc-700">
-          Questa versione dei risultati è scaduta. <Link className="text-blue-700 underline" href="/aste">Carica i risultati aggiornati</Link>.
+          Questa versione dei risultati è scaduta. <Link className="text-teal-800 underline" href="/aste">Carica i risultati aggiornati</Link>.
         </p>
       ) : result.kind === "empty" ? (
         <p className="rounded-xl border border-zinc-200 bg-white p-6 text-zinc-700">Non sono disponibili annunci di aste immobiliari.</p>
       ) : result.kind === "no-matches" ? (
         <p className="rounded-xl border border-zinc-200 bg-white p-6 text-zinc-700">
-          Nessun annuncio corrisponde ai filtri. <Link className="text-blue-700 underline" href="/aste">Cancella i filtri</Link>.
+          Nessun annuncio corrisponde ai filtri. <Link className="text-teal-800 underline" href="/aste">Cancella i filtri</Link>.
         </p>
       ) : (
         <>
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-300 w-fit p-1">
+          <div className="mb-4 ml-auto flex w-fit items-center gap-2 rounded-lg border border-stone-300 bg-white p-1">
             <Link
               href={buildViewToggleUrl(params, "list")}
               className={`inline-flex items-center justify-center rounded px-3 py-2 ${
                 view === "list"
-                  ? "bg-blue-600 text-white"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-teal-800 text-white"
+                  : "text-stone-700 hover:bg-stone-100"
               }`}
               aria-label="Visualizza in righe"
             >
@@ -185,8 +169,8 @@ async function AuctionResults({
               href={buildViewToggleUrl(params, "grid")}
               className={`inline-flex items-center justify-center rounded px-3 py-2 ${
                 view === "grid"
-                  ? "bg-blue-600 text-white"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-teal-800 text-white"
+                  : "text-stone-700 hover:bg-stone-100"
               }`}
               aria-label="Visualizza in griglia"
             >
@@ -229,6 +213,26 @@ async function AuctionResults({
             </nav>
           )}
         </>
+      )}
+      {(result?.lastSuccessfulAt || result?.stale || result?.updateFailed || result?.sourceIncomplete) && (
+        <div className="mt-6">
+          {result?.lastSuccessfulAt && (
+            <p className="mb-3 text-sm text-zinc-600">
+              Ultimo aggiornamento completato: {dateFormatter.format(result.lastSuccessfulAt)}
+            </p>
+          )}
+          {(result?.stale || result?.updateFailed) && (
+            <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              {result.updateFailed ? "L&apos;ultimo aggiornamento non è riuscito. " : ""}
+              {result.stale ? "I dati potrebbero non essere aggiornati." : "Sono mostrati i dati dell'ultimo aggiornamento riuscito."}
+            </p>
+          )}
+          {result?.sourceIncomplete && (
+            <p role="status" className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Alcune fonti non sono disponibili o non sono state aggiornate completamente.
+            </p>
+          )}
+        </div>
       )}
     </>
   );

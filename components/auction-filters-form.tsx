@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition, type FormEvent } from "react";
+import { auctionPropertyCategories } from "@/lib/auction-categories";
 import { AuctionSearchLoading } from "./auction-search-loading";
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 
 const fields = [
   { name: "city", label: "Città", type: "text" },
-  { name: "propertyCategory", label: "Tipologia", type: "select", options: ["IMMOBILE_RESIDENZIALE", "IMMOBILE_COMMERCIALE", "IMMOBILE_INDUSTRIALE", "IMPIANTO_SPORTIVO", "ALTRA_CATEGORIA"] },
+  { name: "propertyCategory", label: "Tipologia", type: "select", options: auctionPropertyCategories },
   { name: "minPrice", label: "Prezzo minimo (€)", type: "number" },
   { name: "maxPrice", label: "Prezzo massimo (€)", type: "number" },
   { name: "fromDate", label: "Data asta da", type: "date" },
@@ -49,8 +50,8 @@ export function AuctionFiltersForm({ values, view }: Props) {
               >
                 <option value="">Seleziona...</option>
                 {(field.options || []).map((option) => (
-                  <option key={option} value={option}>
-                    {option}
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </select>
@@ -68,7 +69,7 @@ export function AuctionFiltersForm({ values, view }: Props) {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="submit" disabled={isPending} className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={isPending} className="rounded-md bg-orange-800 px-4 py-2 text-sm font-medium text-white hover:bg-orange-900 disabled:opacity-50">
           Applica filtri
         </button>
         <Link href="/aste" className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100">
