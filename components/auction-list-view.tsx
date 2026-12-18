@@ -68,12 +68,12 @@ export function AuctionListView({
       <table className="w-full">
         <thead>
           <tr className="border-b border-zinc-200 bg-zinc-50">
+            <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900"></th>
             {sortableHeader("city", "Località")}
             {sortableHeader("propertyCategory", "Tipologia")}
             {sortableHeader("startingPrice", "Prezzo")}
             {sortableHeader("auctionAt", "Data Asta")}
             <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900">Esito</th>
-            <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900"></th>
           </tr>
         </thead>
         <tbody>
@@ -81,6 +81,16 @@ export function AuctionListView({
             const location = [auction.city, auction.province].filter(Boolean).join(", ");
             return (
               <tr key={auction.id} className="border-b border-zinc-200 hover:bg-zinc-50">
+                <td className="px-4 py-3 text-sm">
+                  <a
+                    href={auction.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    Dettagli
+                  </a>
+                </td>
                 <td className="px-4 py-3 text-sm text-zinc-900 font-medium">{location || "—"}</td>
                 <td className="px-4 py-3 text-sm text-zinc-700">{auction.propertyCategory || "—"}</td>
                 <td className="px-4 py-3 text-sm font-bold text-blue-700">
@@ -92,16 +102,6 @@ export function AuctionListView({
                   {auction.auctionAt ? auctionDate.format(auction.auctionAt).replace(", ", " ") : "—"}
                 </td>
                 <td className="px-4 py-3 text-sm text-zinc-700">{auction.status || "—"}</td>
-                <td className="px-4 py-3 text-sm">
-                  <a
-                    href={auction.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
-                  >
-                    Dettagli
-                  </a>
-                </td>
               </tr>
             );
           })}

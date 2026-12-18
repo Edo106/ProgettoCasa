@@ -109,6 +109,8 @@ Vendite Pubbliche e da Astalegale. Consente di filtrare per città, prezzo e dat
 e rimanda agli annunci originali delle fonti disponibili.
 Mostra solo le vendite con data futura e senza esito registrato; gli annunci
 senza data verificabile o con un esito sono esclusi.
+Durante l'importazione, le aste già iniziate quando viene elaborata la pagina
+sono scartate. Gli annunci senza data restano nel database ma non sono mostrati.
 
 1. Configura `DATABASE_URL` nel file `.env` per il database PostgreSQL.
    Per abilitare la vista mappa configura anche `MAPTILER_API_KEY` con una
@@ -138,7 +140,11 @@ mostrate una volta sola, mantenendo entrambi i collegamenti originali. Gli
 annunci non collegati esplicitamente restano distinti: un indirizzo uguale non
 basta a stabilire che si tratti dello stesso lotto e della stessa vendita.
 La pagina non mostra annunci prima del primo aggiornamento completato.
-Se un aggiornamento fallisce, conserva gli ultimi risultati completi e mostra
+Se gli annunci cambiano durante la lettura delle pagine, l'aggiornamento prosegue
+ma alcuni risultati potrebbero mancare; eventuali duplicati vengono uniti.
+Se Astalegale non risponde o restituisce un errore, vengono pubblicati i risultati
+PVP e gli eventuali annunci Astalegale già acquisiti, con un avviso nella pagina.
+Se un aggiornamento fallisce, conserva gli ultimi risultati pubblicati e mostra
 un avviso; i risultati più vecchi di 24 ore sono segnalati come non aggiornati.
 Il comando restituisce un codice di errore in caso di fallimento.
 

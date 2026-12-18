@@ -84,11 +84,13 @@ export async function getAuctionResults(
     lastSuccessfulAt: null,
     stale: false,
     updateFailed: collection?.latestRunState === "failed",
+    sourceIncomplete: false,
   };
   if (!snapshotId) return { ...unavailable, kind: "unavailable" as const };
 
   const snapshot = await db.auctionSnapshot.findFirst({
     where: { id: snapshotId, collectionId, state: "complete" },
+    include: { run: { select: { errorSummary: true } } },
   });
   if (!snapshot || (snapshot.retiredAt && Date.now() - snapshot.retiredAt.getTime() >= RETENTION_MS)) {
     return { ...unavailable, kind: "expired" as const };
@@ -150,5 +152,6 @@ export async function getAuctionResults(
     lastSuccessfulAt: snapshot.completedAt,
     stale: !snapshot.completedAt || Date.now() - snapshot.completedAt.getTime() > RETENTION_MS,
     updateFailed: collection?.latestRunState === "failed" || expiredRun,
+    sourceIncomplete: Boolean(snapshot.run?.errorSummary),
   };
 }
