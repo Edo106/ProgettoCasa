@@ -33,7 +33,7 @@ export default async function ListingDetailPage({ params }: PageProps<"/annunci/
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-      <Link href="/" className="mb-4 inline-flex text-sm font-medium text-blue-700 hover:underline">
+      <Link href="/annunci" className="mb-4 inline-flex text-sm font-medium text-blue-700 hover:underline">
         ← Torna agli annunci
       </Link>
 
