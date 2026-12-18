@@ -26,6 +26,16 @@ function paginationUrl(params: SearchParams, snapshotId: string, page: number) {
   return `/aste?${query.toString()}`;
 }
 
+function buildViewToggleUrl(params: SearchParams, view: "list" | "grid") {
+  const query = new URLSearchParams();
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction", "snapshot", "page"]) {
+    const value = params[key];
+    if (typeof value === "string" && value) query.set(key, value);
+  }
+  query.set("view", view);
+  return `/aste?${query.toString()}`;
+}
+
 function buildSortUrl(params: SearchParams, column: string) {
   const query = new URLSearchParams();
   const currentSort = typeof params.sort === "string" ? params.sort : "";
@@ -120,7 +130,7 @@ export default async function AuctionsPage({
         <>
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-300 w-fit p-1">
             <Link
-              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "list"]]) as [string, string][])).toString()}`}
+              href={buildViewToggleUrl(params, "list")}
               className={`inline-flex items-center justify-center rounded px-3 py-2 ${
                 view === "list"
                   ? "bg-blue-600 text-white"
@@ -133,7 +143,7 @@ export default async function AuctionsPage({
               </svg>
             </Link>
             <Link
-              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "grid"]]) as [string, string][])).toString()}`}
+              href={buildViewToggleUrl(params, "grid")}
               className={`inline-flex items-center justify-center rounded px-3 py-2 ${
                 view === "grid"
                   ? "bg-blue-600 text-white"
