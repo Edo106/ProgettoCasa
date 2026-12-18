@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
 import type { MapAuction } from "@/lib/auction-geocoding";
 
 const currency = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
