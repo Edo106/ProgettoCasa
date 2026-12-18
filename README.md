@@ -105,10 +105,20 @@ Se PowerShell blocca `npm.ps1`, sostituisci `npm` con `npm.cmd` e `npx` con
 ## Aste immobiliari
 
 La pagina `/aste` mostra gli annunci immobiliari raccolti dal Portale delle
-Vendite Pubbliche. Consente di filtrare per città, prezzo e data e rimanda
-all'annuncio originale per le informazioni ufficiali.
+Vendite Pubbliche e da Astalegale. Consente di filtrare per città, prezzo e data
+e rimanda agli annunci originali delle fonti disponibili.
+Mostra solo le vendite con data futura e senza esito registrato; gli annunci
+senza data verificabile o con un esito sono esclusi.
 
 1. Configura `DATABASE_URL` nel file `.env` per il database PostgreSQL.
+   Per abilitare la vista mappa configura anche `MAPTILER_API_KEY` con una
+   chiave MapTiler Geocoding API sul server. L'apertura della mappa invia gli
+   indirizzi pubblici degli annunci della pagina corrente a MapTiler e può
+   comportare costi o limiti del servizio: configura quote adeguate per la
+   chiave. Le risposte sono mantenute in cache per 24 ore. Le posizioni sono indicative; gli
+   annunci senza indirizzo, città o risultato di geocodifica non sono mostrati
+   sulla mappa, ma restano disponibili nell'elenco. La mappa usa le tessere
+   OpenStreetMap e mostra la stessa pagina e gli stessi filtri dell'elenco.
 2. Applica le migration e genera il client Prisma:
 
    ```powershell
@@ -122,16 +132,22 @@ all'annuncio originale per le informazioni ufficiali.
    npx tsx scripts/sync-auctions.ts
    ```
 
-L'aggiornamento può richiedere molto tempo perché il portale restituisce molte
-pagine. La pagina non mostra annunci prima del primo aggiornamento completato.
+L'aggiornamento può richiedere molto tempo perché i portali restituiscono molte
+pagine. Le inserzioni che Astalegale collega allo stesso annuncio PVP sono
+mostrate una volta sola, mantenendo entrambi i collegamenti originali. Gli
+annunci non collegati esplicitamente restano distinti: un indirizzo uguale non
+basta a stabilire che si tratti dello stesso lotto e della stessa vendita.
+La pagina non mostra annunci prima del primo aggiornamento completato.
 Se un aggiornamento fallisce, conserva gli ultimi risultati completi e mostra
 un avviso; i risultati più vecchi di 24 ore sono segnalati come non aggiornati.
 Il comando restituisce un codice di errore in caso di fallimento.
 
-Per eseguire aggiornamenti almeno giornalieri, configura un sistema di
-pianificazione nell'ambiente di distribuzione che esegua lo stesso comando con
-`DATABASE_URL` disponibile. Il progetto non configura automaticamente uno
-scheduler di produzione.
+Il workflow GitHub Actions `Sync auction listings` esegue automaticamente
+l'aggiornamento ogni giorno alle 03:00 UTC e applica prima le migration
+pendenti. Per abilitarlo, aggiungi `DATABASE_URL` come secret del repository
+GitHub (`Settings > Secrets and variables > Actions`), usando l'URL del database
+di produzione. Puoi avviare un aggiornamento anche manualmente dalla scheda
+`Actions` selezionando `Sync auction listings` e `Run workflow`.
 
 Il controllo delle pagine e dei duplicati rileva alcune anomalie, ma non
 garantisce che il portale restituisca tutte le inserzioni in un'istantanea

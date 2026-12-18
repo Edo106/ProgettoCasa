@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AuctionCard } from "@/components/auction-card";
 import { AuctionListView } from "@/components/auction-list-view";
 import { AuctionFiltersForm } from "@/components/auction-filters-form";
+import { AuctionMap } from "@/components/auction-map";
+import { AuctionSearchLoading } from "@/components/auction-search-loading";
+import { geocodeAuctions } from "@/lib/auction-geocoding";
 import { getAuctionResults, parseAuctionFilters } from "@/lib/auction-queries";
 import { prisma } from "@/lib/prisma";
 
@@ -15,14 +19,15 @@ const dateFormatter = new Intl.DateTimeFormat("it-IT", {
   timeZone: "Europe/Rome",
 });
 
-function paginationUrl(params: SearchParams, snapshotId: string, page: number) {
+function resultsUrl(params: SearchParams, snapshotId: string, page: number, view: string) {
   const query = new URLSearchParams();
-  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "view", "sort", "direction"]) {
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction"]) {
     const value = params[key];
     if (typeof value === "string" && value) query.set(key, value);
   }
   query.set("snapshot", snapshotId);
   query.set("page", String(page));
+  query.set("view", view);
   return `/aste?${query.toString()}`;
 }
 
@@ -76,18 +81,6 @@ export default async function AuctionsPage({
       typeof params[key] === "string" ? params[key] : "",
     ]),
   );
-  const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
-  const view = (typeof params.view === "string" && params.view === "list") ? "list" : "grid";
-  const sort = (typeof params.sort === "string") ? params.sort : undefined;
-  const direction = (typeof params.direction === "string" && params.direction === "desc") ? "desc" : "asc";
-  
-  let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
-  try {
-    result = await getAuctionResults(prisma, "pvp", parsed.filters, page, snapshot, sort, direction);
-  } catch (error) {
-    console.error("Errore nel caricamento delle aste:", error);
-  }
-
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
       <section className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
@@ -95,12 +88,53 @@ export default async function AuctionsPage({
         <p className="mb-4 text-sm text-zinc-600">
           Le informazioni sono indicative: il Portale delle Vendite Pubbliche è la fonte ufficiale per dettagli e partecipazione.
         </p>
-        <AuctionFiltersForm values={values} />
+        <details>
+          <summary className="cursor-pointer rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700">
+            Apri filtri
+          </summary>
+          <div className="mt-3">
+            <AuctionFiltersForm values={values} view={params.view === "map" ? "map" : "list"} />
+          </div>
+        </details>
         {(parsed.error || pageError) && (
           <p role="alert" className="mt-3 text-sm text-red-700">{parsed.error || pageError}</p>
         )}
       </section>
 
+      <Suspense fallback={<AuctionSearchLoading />}>
+        <AuctionResults params={params} filters={parsed.filters} page={page} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function AuctionResults({
+  params,
+  filters,
+  page,
+}: {
+  params: SearchParams;
+  filters: ReturnType<typeof parseAuctionFilters>["filters"];
+  page: number;
+}) {
+  const snapshot = typeof params.snapshot === "string" ? params.snapshot : undefined;
+  const view = params.view === "map" ? "map" : params.view === "list" ? "list" : "grid";
+  const sort = typeof params.sort === "string" ? params.sort : undefined;
+  const direction = params.direction === "desc" ? "desc" : "asc";
+  let result: Awaited<ReturnType<typeof getAuctionResults>> | null = null;
+  try {
+    result = await getAuctionResults(prisma, "pvp", filters, page, snapshot, sort, direction);
+  } catch (error) {
+    console.error("Errore nel caricamento delle aste:", error);
+  }
+
+  const mapKey = process.env.MAPTILER_API_KEY;
+  const mapped = result?.kind === "results" && view === "map" && mapKey
+    ? await geocodeAuctions(result.items, mapKey)
+    : null;
+
+  return (
+    <>
       {result?.lastSuccessfulAt && (
         <p className="mb-3 text-sm text-zinc-600">
           Ultimo aggiornamento completo: {dateFormatter.format(result.lastSuccessfulAt)}
@@ -157,30 +191,40 @@ export default async function AuctionsPage({
             </Link>
           </div>
           {view === "list" ? (
-            <AuctionListView 
+            <AuctionListView
               items={result.items}
-              currentSort={sort as any}
-              currentDirection={direction as any}
+              currentSort={sort as "city" | "propertyCategory" | "startingPrice" | "auctionAt" | undefined}
+              currentDirection={direction}
               buildSortUrl={(column) => buildSortUrl(params, column)}
             />
-          ) : (
+          ) : view === "grid" ? (
             <section aria-label="Annunci di aste immobiliari" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {result.items.map((auction) => <AuctionCard key={auction.id} auction={auction} />)}
             </section>
+          ) : !mapKey ? (
+            <p role="status">La mappa non è al momento disponibile.</p>
+          ) : (
+            <>
+              <p className="mb-3 text-sm text-zinc-600">La mappa mostra gli annunci localizzabili di questa pagina. Le posizioni sono indicative.</p>
+              {!!mapped?.unavailable && <p role="status" className="mb-3 text-sm text-zinc-600">Annunci senza posizione individuabile: {mapped.unavailable}.</p>}
+              {!!mapped?.failed && <p role="status" className="mb-3 text-sm text-red-700">Impossibile individuare alcuni indirizzi ({mapped.failed}). Riprova più tardi.</p>}
+              {mapped && !mapped.items.length && !mapped.failed && <p>Nessun annuncio di questa pagina può essere mostrato sulla mappa.</p>}
+              {mapped && <AuctionMap auctions={mapped.items} />}
+            </>
           )}
           {result.totalPages > 1 && result.snapshotId && (
             <nav aria-label="Pagine degli annunci" className="mt-6 flex items-center justify-between gap-3 text-sm">
               {result.page > 1
-                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={paginationUrl(params, result.snapshotId, result.page - 1)}>Precedente</Link>
+                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={resultsUrl(params, result.snapshotId, result.page - 1, view)}>Precedente</Link>
                 : <span />}
               <span>Pagina {result.page} di {result.totalPages}</span>
               {result.page < result.totalPages
-                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={paginationUrl(params, result.snapshotId, result.page + 1)}>Successiva</Link>
+                ? <Link className="rounded-md border border-zinc-300 px-3 py-2" href={resultsUrl(params, result.snapshotId, result.page + 1, view)}>Successiva</Link>
                 : <span />}
             </nav>
           )}
         </>
       )}
-    </div>
+    </>
   );
 }

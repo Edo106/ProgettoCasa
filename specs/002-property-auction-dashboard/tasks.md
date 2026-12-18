@@ -106,7 +106,7 @@ source without inventing missing information.
 **Purpose**: Complete operational documentation and cross-story quality checks.
 
 - [X] T024 [P] Update `README.md` with the auction dashboard, local migration, `npx tsx scripts/sync-auctions.ts`, failure behavior, source limitations, and the requirement for an external daily scheduler without committing secrets.
-- [ ] T025 Configure the chosen production scheduler to run `scripts/sync-auctions.ts` at least once every 24 hours and record the deployment-specific setup in `README.md`; blocked because hosting and scheduler are undecided.
+- [X] T025 Add a GitHub Actions schedule to run `scripts/sync-auctions.ts` at least once every 24 hours and document the required production secret in `README.md`.
 - [X] T026 Run `npm run lint` and `npm run build` for changes in `app/aste/page.tsx`, `components/`, `lib/`, `scripts/`, and `prisma/`; report and fix feature-caused failures.
 - [X] T027 Execute the cross-story scenarios in `specs/002-property-auction-dashboard/quickstart.md`, including update additions, changes, removals, lease expiry, stable pagination, keyboard access, and 320/1440-pixel layouts; measure the usability and response-time targets where feasible.
 - [X] T028 Record the limits of page-count checks and the evidence available for FR-001 and SC-001 in `README.md`; do not assert complete upstream coverage without a known complete reference collection.
@@ -129,8 +129,9 @@ source without inventing missing information.
 * Polish follows relevant story work. T024 may run alongside independent
   verification after the implementation stabilizes; T025 and T028 both edit
   `README.md` and must not overlap with T024 or each other.
-* Production daily refresh remains blocked until hosting and a scheduler are
-  selected. This does not prevent local development.
+* Production daily refresh is scheduled through GitHub Actions and requires
+  the production `DATABASE_URL` repository secret. Web hosting remains
+  independent of the scheduler.
 
 ### User Story Completion Order
 
