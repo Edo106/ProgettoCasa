@@ -13,8 +13,8 @@ export type AuctionRun = {
 
 export type AuctionRecord = Omit<
   Prisma.AuctionAnnouncementCreateManyInput,
-  "id" | "snapshotId"
->;
+  "id" | "snapshotId" | "identityKey"
+> & { identityKey?: string };
 
 export class AuctionSnapshotStore {
   constructor(
@@ -117,11 +117,81 @@ export class AuctionSnapshotStore {
   }
 
   async addPage(run: AuctionRun, records: AuctionRecord[], sourceCount: number) {
+    let addedCount = 0;
     await this.db.$transaction(async (tx) => {
       await this.renew(tx, run);
-      if (records.length) {
-        await tx.auctionAnnouncement.createMany({
-          data: records.map((record) => ({ ...record, snapshotId: run.snapshotId })),
+      const identities = records.map((record) => ({
+        record,
+        sourceName: record.sourceName || "pvp",
+        identityKey: record.identityKey || `${record.sourceName || "pvp"}:${record.sourceId}`,
+      }));
+      const existing = identities.length
+        ? await tx.auctionAnnouncement.findMany({
+          where: {
+            snapshotId: run.snapshotId,
+            identityKey: { in: [...new Set(identities.map(({ identityKey }) => identityKey))] },
+          },
+          select: { id: true, identityKey: true, sourceName: true },
+        })
+        : [];
+      const announcements = new Map(existing.map((item) => [item.identityKey, item]));
+      const inserts = new Map<string, {
+        record: AuctionRecord;
+        sourceName: string;
+        identityKey: string;
+      }>();
+      const updates = new Map<string, {
+        id: string;
+        record: AuctionRecord;
+        identityKey: string;
+      }>();
+
+      for (const item of identities) {
+        const current = announcements.get(item.identityKey);
+        if (current) {
+          if (item.sourceName === "pvp" && current.sourceName !== "pvp") {
+            updates.set(item.identityKey, {
+              id: current.id,
+              record: item.record,
+              identityKey: item.identityKey,
+            });
+          }
+          continue;
+        }
+        const pending = inserts.get(item.identityKey);
+        if (!pending || item.sourceName === "pvp") inserts.set(item.identityKey, item);
+      }
+
+      for (const item of updates.values()) {
+        await tx.auctionAnnouncement.update({
+          where: { id: item.id },
+          data: { ...item.record, sourceName: "pvp", identityKey: item.identityKey },
+        });
+      }
+
+      if (inserts.size) {
+        const created = await tx.auctionAnnouncement.createManyAndReturn({
+          data: [...inserts.values()].map(({ record, sourceName, identityKey }) => ({
+            ...record,
+            sourceName,
+            identityKey,
+            snapshotId: run.snapshotId,
+          })),
+          select: { id: true, identityKey: true, sourceName: true },
+        });
+        for (const item of created) announcements.set(item.identityKey, item);
+        addedCount = created.length;
+      }
+
+      if (identities.length) {
+        await tx.auctionAnnouncementSource.createMany({
+          data: identities.map(({ record, sourceName, identityKey }) => ({
+            announcementId: announcements.get(identityKey)!.id,
+            sourceName,
+            sourceId: record.sourceId,
+            sourceUrl: record.sourceUrl,
+          })),
+          skipDuplicates: true,
         });
       }
       await tx.auctionSyncRun.update({
@@ -135,10 +205,11 @@ export class AuctionSnapshotStore {
         where: { id: run.snapshotId },
         data: {
           sourceRecordCount: { increment: sourceCount },
-          propertyRecordCount: { increment: records.length },
+          propertyRecordCount: { increment: addedCount },
         },
       });
     }, { timeout: 60_000 });
+    return addedCount;
   }
 
   async publish(run: AuctionRun, sourceCount: number, propertyCount: number) {

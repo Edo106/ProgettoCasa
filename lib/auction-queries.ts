@@ -96,6 +96,12 @@ export async function getAuctionResults(
 
   const where: Prisma.AuctionAnnouncementWhereInput = {
     snapshotId,
+    status: null,
+    auctionAt: {
+      gt: new Date(),
+      ...(filters.fromDate ? { gte: filters.fromDate } : {}),
+      ...(filters.toDateExclusive ? { lt: filters.toDateExclusive } : {}),
+    },
     ...(filters.city ? { city: { contains: filters.city, mode: "insensitive" } } : {}),
     ...(filters.propertyCategory ? { propertyCategory: { contains: filters.propertyCategory, mode: "insensitive" } } : {}),
     ...(filters.minPrice || filters.maxPrice ? {
@@ -104,25 +110,20 @@ export async function getAuctionResults(
         ...(filters.maxPrice ? { lte: filters.maxPrice } : {}),
       },
     } : {}),
-    ...(filters.fromDate || filters.toDateExclusive ? {
-      auctionAt: {
-        ...(filters.fromDate ? { gte: filters.fromDate } : {}),
-        ...(filters.toDateExclusive ? { lt: filters.toDateExclusive } : {}),
-      },
-    } : {}),
   };
   const count = await db.auctionAnnouncement.count({ where });
   const totalPages = Math.ceil(count / PAGE_SIZE);
   const page = Math.max(1, Math.min(requestedPage, totalPages || 1));
   
-  const orderByMap: Record<string, any> = {
+  const orderByMap: Record<string, Prisma.AuctionAnnouncementOrderByWithRelationInput> = {
     city: { city: sortDirection },
     propertyCategory: { propertyCategory: sortDirection },
     startingPrice: { startingPrice: { sort: sortDirection, nulls: "last" } },
     auctionAt: { auctionAt: { sort: sortDirection, nulls: "last" } },
   };
   
-  const orderBy = sortColumn && orderByMap[sortColumn]
+  const orderBy: Prisma.AuctionAnnouncementOrderByWithRelationInput[] =
+    sortColumn && orderByMap[sortColumn]
     ? [orderByMap[sortColumn], { sourceId: "asc" }]
     : [{ auctionAt: { sort: "asc", nulls: "last" } }, { sourceId: "asc" }];
   
@@ -131,11 +132,17 @@ export async function getAuctionResults(
     orderBy,
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
+    include: {
+      sources: {
+        select: { sourceName: true, sourceUrl: true },
+        orderBy: { sourceName: "asc" },
+      },
+    },
   });
   const expiredRun = collection?.latestRunState === "running" &&
     !!collection.leaseExpiresAt && collection.leaseExpiresAt.getTime() <= Date.now();
   return {
-    kind: count ? "results" as const : snapshot.propertyRecordCount ? "no-matches" as const : "empty" as const,
+    kind: count ? "results" as const : snapshot.propertyRecordCount && Object.keys(filters).length ? "no-matches" as const : "empty" as const,
     items,
     page,
     totalPages,
