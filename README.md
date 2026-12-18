@@ -149,6 +149,59 @@ GitHub (`Settings > Secrets and variables > Actions`), usando l'URL del database
 di produzione. Puoi avviare un aggiornamento anche manualmente dalla scheda
 `Actions` selezionando `Sync auction listings` e `Run workflow`.
 
+### Ripristino della migration source links
+
+Se il workflow termina con `P3009` per la migration
+`20261213122000_add_auction_source_links`, la migration originale è scaduta
+per lo statement timeout. La versione corrente rimuove il timeout, ma Prisma
+non la riprova finché il tentativo fallito rimane registrato nel database.
+
+Il ripristino seguente è un'operazione **una tantum** sul database interessato,
+non va eseguita automaticamente dal workflow:
+
+1. Ferma sincronizzazioni e altre scritture sulle aste, esegui un backup
+   verificato e controlla nel database lo stato della migration e degli oggetti
+   che potrebbe aver creato. Ad esempio, con `psql`:
+
+   ```sql
+   SELECT migration_name, started_at, finished_at, rolled_back_at, logs
+   FROM "_prisma_migrations"
+   WHERE migration_name = '20261213122000_add_auction_source_links';
+   \d "public"."AuctionAnnouncement"
+   \d "public"."AuctionAnnouncementSource"
+   ```
+
+2. Se la migration è parzialmente applicata, ripristina lo schema precedente
+   prima di riprovarla. Il blocco seguente elimina la tabella e le colonne
+   introdotte dalla migration: usalo **solo** dopo aver verificato che non
+   contengano dati da conservare. Se non puoi verificarlo, ripristina il backup
+   o riconcilia manualmente i dati e lo schema; non proseguire alla cieca.
+
+   ```sql
+   BEGIN;
+   SET LOCAL statement_timeout = 0;
+   DROP TABLE IF EXISTS "public"."AuctionAnnouncementSource";
+   DROP INDEX IF EXISTS "public"."AuctionAnnouncement_snapshotId_identityKey_key";
+   ALTER TABLE "public"."AuctionAnnouncement"
+     DROP COLUMN IF EXISTS "identityKey",
+     DROP COLUMN IF EXISTS "sourceName";
+   CREATE UNIQUE INDEX IF NOT EXISTS "AuctionAnnouncement_snapshotId_sourceId_key"
+     ON "public"."AuctionAnnouncement"("snapshotId", "sourceId");
+   COMMIT;
+   ```
+
+3. Solo dopo aver verificato il ripristino dello schema precedente, configura
+   `DATABASE_URL` per lo stesso database ed esegui:
+
+   ```powershell
+   npx prisma migrate resolve --rolled-back 20261213122000_add_auction_source_links
+   npx prisma migrate deploy
+   ```
+
+   Verifica che la migration sia completata, riabilita le scritture e avvia
+   nuovamente il workflow. Non usare questa procedura per altre migration
+   fallite senza prima analizzarne stato e causa.
+
 Il controllo delle pagine e dei duplicati rileva alcune anomalie, ma non
 garantisce che il portale restituisca tutte le inserzioni in un'istantanea
 coerente mentre i dati cambiano. La copertura completa non è verificata.
