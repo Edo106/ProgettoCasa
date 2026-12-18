@@ -44,7 +44,9 @@ export function AuctionCard({ auction }: { auction: AuctionCardRecord }) {
       <span className="inline-flex w-fit rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700">
         {auction.propertyCategory || "Non disponibile"}
       </span>
-      <p className="text-sm text-zinc-700">Esito: {auction.status || "Non disponibile"}</p>
+      {auction.status?.trim() && (
+        <p className="text-sm text-zinc-700">Esito: {auction.status}</p>
+      )}
       <div className="mt-auto flex flex-wrap gap-2">
         {sources.map((source) => (
           <a

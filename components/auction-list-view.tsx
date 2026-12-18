@@ -30,6 +30,7 @@ export function AuctionListView({
   currentDirection,
   buildSortUrl,
 }: AuctionListViewProps) {
+  const showStatus = items.some((auction) => auction.status?.trim());
   const getSortIcon = (column: SortColumn) => {
     if (currentSort !== column) {
       return (
@@ -73,7 +74,7 @@ export function AuctionListView({
             {sortableHeader("propertyCategory", "Tipologia")}
             {sortableHeader("startingPrice", "Prezzo")}
             {sortableHeader("auctionAt", "Data Asta")}
-            <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900">Esito</th>
+            {showStatus && <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900">Esito</th>}
           </tr>
         </thead>
         <tbody>
@@ -101,7 +102,7 @@ export function AuctionListView({
                 <td className="px-4 py-3 text-sm text-zinc-700">
                   {auction.auctionAt ? auctionDate.format(auction.auctionAt).replace(", ", " ") : "—"}
                 </td>
-                <td className="px-4 py-3 text-sm text-zinc-700">{auction.status || "—"}</td>
+                {showStatus && <td className="px-4 py-3 text-sm text-zinc-700">{auction.status?.trim() || null}</td>}
               </tr>
             );
           })}
