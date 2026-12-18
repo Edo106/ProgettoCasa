@@ -120,7 +120,7 @@ export default async function AuctionsPage({
         <>
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-300 w-fit p-1">
             <Link
-              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "list"]])).toString()}`}
+              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "list"]]) as [string, string][])).toString()}`}
               className={`inline-flex items-center justify-center rounded px-3 py-2 ${
                 view === "list"
                   ? "bg-blue-600 text-white"
@@ -133,7 +133,7 @@ export default async function AuctionsPage({
               </svg>
             </Link>
             <Link
-              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "grid"]])).toString()}`}
+              href={`/aste?${new URLSearchParams(Object.entries(params).filter(([k, v]) => typeof v === "string" && v && k !== "view").concat([["view", "grid"]]) as [string, string][])).toString()}`}
               className={`inline-flex items-center justify-center rounded px-3 py-2 ${
                 view === "grid"
                   ? "bg-blue-600 text-white"
