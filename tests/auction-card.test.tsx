@@ -24,6 +24,7 @@ test("shows unavailable fields and links to the original announcement", () => {
   assert.match(html, /Descrizione non disponibile/);
   assert.match(html, /Prezzo non disponibile/);
   assert.match(html, /Data asta:.*Non disponibile/);
+  assert.match(html, />Immobile residenziale<\/span>/);
   assert.match(html, /idAnnuncio=123/);
   assert.match(html, />Dettaglio<\/a>/);
   assert.doesNotMatch(html, /Esito:/);
@@ -65,12 +66,13 @@ test("places the original announcement link in the first table column", () => {
         id: "row-1", snapshotId: "snapshot-1", sourceId: "123", sourceName: "pvp",
         identityKey: "pvp:123", sourceUrl: "https://example.test/123",
         description: null, city: "Roma", province: "RM", address: null,
-        startingPrice: null, auctionAt: null, status: null, propertyCategory: "IMMOBILE",
+        startingPrice: null, auctionAt: null, status: null, propertyCategory: "IMMOBILE_COMMERCIALE",
       }]}
       buildSortUrl={() => "/aste"}
     />,
   );
   assert.match(html, /<tbody><tr[^>]*><td[^>]*><a href="https:\/\/example\.test\/123"[^>]*>Dettagli<\/a><\/td>/);
+  assert.match(html, />Immobile commerciale<\/td>/);
   assert.doesNotMatch(html, />Esito<\/th>/);
 });
 
@@ -89,5 +91,6 @@ test("shows the status column only for rows with a status", () => {
   );
   assert.match(html, />Esito<\/th>/);
   assert.match(html, />AGGIUDICATA<\/td>/);
+  assert.match(html, />IMMOBILE<\/td>/);
   assert.match(html, /<td class="px-4 py-3 text-sm text-zinc-700"><\/td>/);
 });

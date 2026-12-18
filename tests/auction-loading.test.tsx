@@ -1,10 +1,24 @@
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { test, mock } from "node:test";
-import { renderToPipeableStream } from "react-dom/server";
+import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import AuctionsPage from "../app/aste/page";
+import { AuctionFiltersForm } from "../components/auction-filters-form";
 import { prisma } from "../lib/prisma";
+
+test("shows readable property categories while retaining the selected filter value", () => {
+  const html = renderToStaticMarkup(
+    <AppRouterContext.Provider value={{} as never}>
+      <AuctionFiltersForm values={{ propertyCategory: "IMMOBILE_COMMERCIALE" }} view="list" />
+    </AppRouterContext.Provider>,
+  );
+  assert.match(html, /value="IMMOBILE_RESIDENZIALE">Immobile residenziale<\/option>/);
+  assert.match(html, /value="IMMOBILE_COMMERCIALE" selected="">Immobile commerciale<\/option>/);
+  assert.match(html, /value="IMMOBILE_INDUSTRIALE">Immobile industriale<\/option>/);
+  assert.match(html, /value="IMPIANTO_SPORTIVO">Impianto sportivo<\/option>/);
+  assert.match(html, /value="ALTRA_CATEGORIA">Altra categoria<\/option>/);
+});
 
 test("streams a loading indicator until filtered results, empty results or errors are ready", async () => {
   for (const outcome of ["results", "empty", "error", "partial"] as const) {
@@ -23,7 +37,7 @@ test("streams a loading indicator until filtered results, empty results or error
       id: "snapshot", retiredAt: null, completedAt: new Date(), propertyRecordCount: 1,
       run: outcome === "partial" ? { errorSummary: "Astalegale incomplete" } : null,
     })) as unknown as typeof snapshot;
-    prisma.auctionAnnouncement.count = (async () => outcome === "empty" ? 0 : 1) as typeof count;
+    prisma.auctionAnnouncement.count = (async () => outcome === "empty" ? 0 : outcome === "partial" ? 25 : 1) as typeof count;
     prisma.auctionAnnouncement.findMany = (async () => []) as unknown as typeof items;
     const log = mock.method(console, "error", () => {});
 
@@ -69,7 +83,14 @@ test("streams a loading indicator until filtered results, empty results or error
       if (outcome === "empty") assert.match(html, /Nessun annuncio corrisponde ai filtri/);
       if (outcome === "error") assert.match(html, /Gli annunci delle aste non sono al momento disponibili/);
       if (outcome === "results") assert.match(html, /Annunci di aste immobiliari/);
-      if (outcome === "partial") assert.match(html, /Alcune fonti non sono disponibili/);
+      if (outcome === "partial") {
+        const resultsPosition = html.indexOf("Annunci di aste immobiliari");
+        const paginationPosition = html.indexOf("Pagine degli annunci");
+        const updatePosition = html.indexOf("Ultimo aggiornamento completato");
+        const warningPosition = html.indexOf("Alcune fonti non sono disponibili");
+        assert.ok(resultsPosition >= 0 && paginationPosition > resultsPosition &&
+          updatePosition > paginationPosition && warningPosition > updatePosition);
+      }
     } finally {
       prisma.auctionCollectionState.findUnique = collection;
       prisma.auctionSnapshot.findFirst = snapshot;

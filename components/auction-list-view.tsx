@@ -1,5 +1,6 @@
 import type { AuctionAnnouncement } from "@prisma/client";
 import Link from "next/link";
+import { formatAuctionCategory } from "@/lib/auction-categories";
 
 const currency = new Intl.NumberFormat("it-IT", {
   style: "currency",
@@ -42,14 +43,14 @@ export function AuctionListView({
 
     if (currentDirection === "asc") {
       return (
-        <svg className="inline h-4 w-4 ml-1 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+        <svg className="inline h-4 w-4 ml-1 text-teal-700" fill="currentColor" viewBox="0 0 20 20">
           <path d="M3 3a1 1 0 000 2h11a1 1 0 100-2H3zM3 7a1 1 0 000 2h5a1 1 0 000-2H3zM3 11a1 1 0 100 2h4a1 1 0 100-2H3zM15 8a1 1 0 10-2 0v2.586l-.293-.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l2-2a1 1 0 00-1.414-1.414L15 10.586V8z" />
         </svg>
       );
     }
 
     return (
-      <svg className="inline h-4 w-4 ml-1 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+      <svg className="inline h-4 w-4 ml-1 text-teal-700" fill="currentColor" viewBox="0 0 20 20">
         <path d="M3 3a1 1 0 000 2h11a1 1 0 100-2H3zM3 7a1 1 0 000 2h7a1 1 0 100-2H3zM3 11a1 1 0 100 2h4a1 1 0 100-2H3zM5 20a1 1 0 01-1-1v-2.586l-.293.293a1 1 0 01-1.414-1.414l2-2a1 1 0 011.414 0l2 2a1 1 0 01-1.414 1.414L5 16.414V19a1 1 0 01-1 1z" />
       </svg>
     );
@@ -57,7 +58,7 @@ export function AuctionListView({
 
   const sortableHeader = (column: SortColumn, label: string) => (
     <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900">
-      <Link href={buildSortUrl(column)} className="inline-flex items-center hover:text-blue-600">
+      <Link href={buildSortUrl(column)} className="inline-flex items-center hover:text-teal-800">
         {label}
         {getSortIcon(column)}
       </Link>
@@ -65,10 +66,10 @@ export function AuctionListView({
   );
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-200">
+    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
       <table className="w-full">
         <thead>
-          <tr className="border-b border-zinc-200 bg-zinc-50">
+          <tr className="border-b border-teal-100 bg-teal-50">
             <th className="px-4 py-3 text-left text-sm font-semibold text-zinc-900"></th>
             {sortableHeader("city", "Località")}
             {sortableHeader("propertyCategory", "Tipologia")}
@@ -81,20 +82,20 @@ export function AuctionListView({
           {items.map((auction) => {
             const location = [auction.city, auction.province].filter(Boolean).join(", ");
             return (
-              <tr key={auction.id} className="border-b border-zinc-200 hover:bg-zinc-50">
+              <tr key={auction.id} className="border-b border-stone-200 hover:bg-amber-50">
                 <td className="px-4 py-3 text-sm">
                   <a
                     href={auction.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
+                    className="inline-flex rounded-md bg-teal-800 px-3 py-1 text-xs font-medium text-white hover:bg-teal-900"
                   >
                     Dettagli
                   </a>
                 </td>
                 <td className="px-4 py-3 text-sm text-zinc-900 font-medium">{location || "—"}</td>
-                <td className="px-4 py-3 text-sm text-zinc-700">{auction.propertyCategory || "—"}</td>
-                <td className="px-4 py-3 text-sm font-bold text-blue-700">
+                <td className="px-4 py-3 text-sm text-zinc-700">{auction.propertyCategory ? formatAuctionCategory(auction.propertyCategory) : "—"}</td>
+                <td className="px-4 py-3 text-sm font-bold text-teal-800">
                   {auction.startingPrice === null
                     ? "—"
                     : currency.format(auction.startingPrice.toNumber())}
