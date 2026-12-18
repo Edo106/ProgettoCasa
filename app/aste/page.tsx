@@ -31,6 +31,16 @@ function resultsUrl(params: SearchParams, snapshotId: string, page: number, view
   return `/aste?${query.toString()}`;
 }
 
+function buildViewToggleUrl(params: SearchParams, view: "list" | "grid") {
+  const query = new URLSearchParams();
+  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction", "snapshot", "page"]) {
+    const value = params[key];
+    if (typeof value === "string" && value) query.set(key, value);
+  }
+  query.set("view", view);
+  return `/aste?${query.toString()}`;
+}
+
 function buildSortUrl(params: SearchParams, column: string) {
   const query = new URLSearchParams();
   const currentSort = typeof params.sort === "string" ? params.sort : "";
@@ -152,11 +162,34 @@ async function AuctionResults({
         </p>
       ) : (
         <>
-          <nav aria-label="Visualizzazione annunci" className="mb-4 flex gap-2 text-sm">
-            <Link aria-current={view === "list" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "list")}>Tabella</Link>
-            <Link aria-current={view === "grid" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "grid")}>Schede</Link>
-            <Link aria-current={view === "map" ? "page" : undefined} className="rounded-md border border-zinc-300 px-3 py-2 aria-[current=page]:bg-blue-600 aria-[current=page]:text-white" href={resultsUrl(params, result.snapshotId!, result.page, "map")}>Mappa</Link>
-          </nav>
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-zinc-300 w-fit p-1">
+            <Link
+              href={buildViewToggleUrl(params, "list")}
+              className={`inline-flex items-center justify-center rounded px-3 py-2 ${
+                view === "list"
+                  ? "bg-blue-600 text-white"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+              aria-label="Visualizza in righe"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+              </svg>
+            </Link>
+            <Link
+              href={buildViewToggleUrl(params, "grid")}
+              className={`inline-flex items-center justify-center rounded px-3 py-2 ${
+                view === "grid"
+                  ? "bg-blue-600 text-white"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+              aria-label="Visualizza in griglia"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M3 4a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3zm8-8a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1V4zm0 8a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-3z" />
+              </svg>
+            </Link>
+          </div>
           {view === "list" ? (
             <AuctionListView
               items={result.items}
