@@ -90,6 +90,15 @@ ambienti tutte le richieste condividono il limite, salvo un'integrazione con un
 proxy attendibile. Non esporre un'istanza di produzione dietro un proxy non
 configurato.
 
+Se compare «Impossibile verificare la sessione», il controllo della sessione
+non è riuscito: non significa necessariamente che l'account non esista. Il
+link «Accedi» resta disponibile, ma se anche l'accesso fallisce controlla i
+log del server, la connessione PostgreSQL e che tutte le migration siano state
+applicate. Verifica inoltre `BETTER_AUTH_URL` e `BETTER_AUTH_SECRET` nella
+configurazione dell'ambiente. Per registrazione e recupero password controlla
+anche la configurazione e la consegna delle email; per Google verifica le
+credenziali OAuth e l'URI di callback.
+
 Se PowerShell blocca `npm.ps1`, sostituisci `npm` con `npm.cmd` e `npx` con
 `npx.cmd` nei comandi sopra.
 
