@@ -23,6 +23,7 @@ model Listing {
   sourceName   String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  favorites    Favorite[]
 }
 
 enum AuctionSnapshotState {
@@ -128,6 +129,17 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  favorites     Favorite[]
+}
+
+model Favorite {
+  userId    String
+  listingId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
 }
 
 model Session {

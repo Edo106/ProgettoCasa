@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { FavoriteButton } from "@/components/favorite-button";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const euroFormatter = new Intl.NumberFormat("it-IT", {
@@ -31,6 +34,13 @@ export default async function ListingDetailPage({ params }: PageProps<"/annunci/
     notFound();
   }
 
+  const session = await auth.api.getSession({ headers: await headers() });
+  const favorite = session?.user
+    ? await prisma.favorite.findUnique({
+        where: { userId_listingId: { userId: session.user.id, listingId: listing.id } },
+      })
+    : null;
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
       <Link href="/annunci" className="mb-4 inline-flex text-sm font-medium text-blue-700 hover:underline">
@@ -59,6 +69,8 @@ export default async function ListingDetailPage({ params }: PageProps<"/annunci/
           </div>
 
           <p className="text-3xl font-bold text-blue-700">{euroFormatter.format(listing.price)}</p>
+
+          <FavoriteButton listingId={listing.id} signedIn={!!session?.user} isFavorite={!!favorite} />
 
           <div className="grid grid-cols-2 gap-3 text-sm text-zinc-700 sm:grid-cols-4">
             <div className="rounded-lg bg-zinc-100 p-3">

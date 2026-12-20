@@ -27,6 +27,7 @@ test("renders the appropriate account controls for each session state", () => {
       const links = html.match(/href="\/accedi"[^>]*>Accedi<\/a>/g) ?? [];
       assert.equal(links.length, state === "error" || state === "anonymous" ? 2 : 0);
       assert.equal((html.match(/Impossibile verificare la sessione/g) ?? []).length, state === "error" ? 2 : 0);
+      assert.equal((html.match(/href="\/preferiti"/g) ?? []).length, state === "signed-in" ? 2 : 0);
       if (state === "pending") assert.match(html, /Caricamento account/);
       if (state === "signed-in") {
         assert.match(html, /Ciao, Mario/);
