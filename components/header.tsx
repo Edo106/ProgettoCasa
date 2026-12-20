@@ -32,7 +32,10 @@ export function Header() {
   const accountLinks = isPending ? (
     <span>Caricamento account...</span>
   ) : error ? (
-    <span role="alert">Account non disponibile</span>
+    <>
+      <span role="alert">Impossibile verificare la sessione. Riprova.</span>
+      <Link href="/accedi" className="hover:text-zinc-900">Accedi</Link>
+    </>
   ) : session ? (
     <>
       <span>Ciao, {session.user.name}</span>
