@@ -59,6 +59,10 @@ password (almeno 12 caratteri) oppure accedere con Google. Per gli account con
 password è richiesta la verifica dell'email; è disponibile anche il recupero
 della password.
 
+Gli utenti autenticati possono salvare o rimuovere gli annunci di case dalla
+pagina di dettaglio e ritrovarli nella sezione **Preferiti** del proprio account.
+I preferiti sono personali e rimangono disponibili dopo la disconnessione.
+
 1. Configura PostgreSQL e `DATABASE_URL`, quindi applica tutte le migration:
 
    ```bash

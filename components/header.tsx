@@ -39,6 +39,7 @@ export function Header() {
   ) : session ? (
     <>
       <span>Ciao, {session.user.name}</span>
+      <Link href="/preferiti" className="hover:text-zinc-900">Preferiti</Link>
       <button type="button" onClick={signOut} disabled={loggingOut} className="hover:text-zinc-900 disabled:opacity-50">
         {loggingOut ? "Uscita..." : "Esci"}
       </button>
