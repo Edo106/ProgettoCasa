@@ -56,8 +56,9 @@ Gli annunci di case in vendita sono disponibili nella sezione `/annunci`.
 
 Gli annunci restano pubblici. I visitatori possono registrarsi con email e
 password (almeno 12 caratteri) oppure accedere con Google. Per gli account con
-password è richiesta la verifica dell'email; è disponibile anche il recupero
-della password.
+password è richiesta la verifica dell'email; se ti registri di nuovo con un
+indirizzo non ancora verificato, viene inviata una nuova email di verifica. È
+disponibile anche il recupero della password.
 
 Gli utenti autenticati possono salvare o rimuovere gli annunci di case dalla
 pagina di dettaglio e ritrovarli nella sezione **Preferiti** del proprio account.
