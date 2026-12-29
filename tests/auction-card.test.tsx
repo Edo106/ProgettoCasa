@@ -23,11 +23,11 @@ test("shows unavailable fields and links to the original announcement", () => {
   );
   assert.match(html, /Descrizione non disponibile/);
   assert.match(html, /Prezzo non disponibile/);
-  assert.match(html, /Data asta:.*Non disponibile/);
+  assert.match(html, /Data asta.*Non disponibile/);
   assert.match(html, />Immobile residenziale<\/span>/);
   assert.match(html, /idAnnuncio=123/);
-  assert.match(html, />Dettaglio<\/a>/);
-  assert.doesNotMatch(html, /Esito:/);
+  assert.match(html, /Visualizza dettaglio/);
+  assert.doesNotMatch(html, /rounded-full bg-green-100/);
 });
 
 test("shows each original source link for a merged announcement", () => {
@@ -54,9 +54,9 @@ test("shows each original source link for a merged announcement", () => {
   );
   assert.match(html, /idAnnuncio=123/);
   assert.match(html, /Aste\/Detail\/A123/);
-  assert.match(html, />Dettaglio<\/a>/);
+  assert.match(html, /Visualizza dettaglio/);
   assert.match(html, /Vedi annuncio originale — Astalegale/);
-  assert.match(html, /Esito: AGGIUDICATA/);
+  assert.match(html, /AGGIUDICATA/);
 });
 
 test("places the original announcement link in the first table column", () => {

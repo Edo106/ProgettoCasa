@@ -32,10 +32,14 @@ export function Header() {
   const accountLinks = isPending ? (
     <span>Caricamento account...</span>
   ) : error ? (
-    <span role="alert">Account non disponibile</span>
+    <>
+      <span role="alert">Impossibile verificare la sessione. Riprova.</span>
+      <Link href="/accedi" className="hover:text-zinc-900">Accedi</Link>
+    </>
   ) : session ? (
     <>
       <span>Ciao, {session.user.name}</span>
+      <Link href="/preferiti" className="hover:text-zinc-900">Preferiti</Link>
       <button type="button" onClick={signOut} disabled={loggingOut} className="hover:text-zinc-900 disabled:opacity-50">
         {loggingOut ? "Uscita..." : "Esci"}
       </button>
@@ -53,7 +57,7 @@ export function Header() {
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm text-zinc-700 md:flex">
-          <Link href="/" className="hover:text-zinc-900">
+          <Link href="/annunci" className="hover:text-zinc-900">
             Annunci
           </Link>
           <Link href="/aste" className="hover:text-zinc-900">
@@ -68,7 +72,7 @@ export function Header() {
           </summary>
           <div className="absolute right-0 z-20 mt-2 min-w-36 rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
             <Link
-              href="/"
+              href="/annunci"
               className="block rounded-md px-2 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100"
             >
               Annunci

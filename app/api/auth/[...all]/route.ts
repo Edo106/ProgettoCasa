@@ -1,5 +1,6 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
+import { verifyEmailSetup } from "@/lib/email";
 
 const handler = toNextJsHandler(auth);
 
@@ -13,9 +14,13 @@ export async function POST(request: Request) {
     "/api/auth/send-verification-email",
   ].includes(path);
 
-  if (requiresEmail && (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM)) {
-    console.error("Autenticazione non disponibile: configurazione email mancante.");
-    return Response.json({ error: "Servizio email non configurato." }, { status: 503 });
+  if (requiresEmail) {
+    try {
+      await verifyEmailSetup();
+    } catch (error) {
+      console.error("Autenticazione non disponibile: configurazione email non valida.", error);
+      return Response.json({ error: "Servizio email non configurato." }, { status: 503 });
+    }
   }
 
   return handler.POST(request);

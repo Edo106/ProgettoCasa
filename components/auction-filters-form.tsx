@@ -38,7 +38,7 @@ export function AuctionFiltersForm({ values, view }: Props) {
   return (
     <form key={JSON.stringify(values)} action="/aste" method="get" onSubmit={handleSubmit}>
       {view === "map" && <input type="hidden" name="view" value="map" />}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {fields.map((field) => (
           <label key={field.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-zinc-700">
             {field.label}
@@ -46,7 +46,7 @@ export function AuctionFiltersForm({ values, view }: Props) {
               <select
                 name={field.name}
                 defaultValue={values[field.name] ?? ""}
-                className="min-w-0 rounded-md border border-zinc-300 px-3 py-2 font-normal"
+                className="min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 font-normal"
               >
                 <option value="">Seleziona...</option>
                 {(field.options || []).map((option) => (
@@ -62,7 +62,7 @@ export function AuctionFiltersForm({ values, view }: Props) {
                 defaultValue={values[field.name] ?? ""}
                 min={field.type === "number" ? "0" : undefined}
                 step={field.type === "number" && (field.name === "minPrice" || field.name === "maxPrice") ? "1000" : field.type === "number" ? "0.01" : undefined}
-                className="min-w-0 rounded-md border border-zinc-300 px-3 py-2 font-normal"
+                className="min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 font-normal"
               />
             )}
           </label>

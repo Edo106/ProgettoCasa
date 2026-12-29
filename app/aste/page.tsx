@@ -83,22 +83,74 @@ export default async function AuctionsPage({
   );
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-      <section className="mb-6 rounded-xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-amber-50 p-4">
-        <h1 className="mb-2 text-2xl font-bold text-teal-950">Aste immobiliari</h1>
-        <p className="mb-4 text-sm text-zinc-600">
-          Le informazioni sono indicative: il Portale delle Vendite Pubbliche è la fonte ufficiale per dettagli e partecipazione.
-        </p>
-        <details>
-          <summary className="cursor-pointer rounded-md border border-teal-200 bg-white px-3 py-2 text-sm font-medium text-teal-900 hover:bg-teal-50">
-            Apri filtri
-          </summary>
-          <div className="mt-3">
-            <AuctionFiltersForm values={values} view={params.view === "map" ? "map" : "list"} />
+      <section className="mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-teal-800 via-teal-700 to-teal-900 text-white shadow-lg">
+        <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h1 className="text-2xl font-bold">Aste Immobiliari</h1>
+            <p className="mt-1 text-sm text-teal-50">
+              Scopri le migliori opportunità in tutta Italia
+            </p>
+            <p className="mt-1 max-w-xl text-xs text-teal-100/80">
+              Le informazioni sono indicative: il Portale delle Vendite Pubbliche è la fonte ufficiale per dettagli e partecipazione.
+            </p>
           </div>
-        </details>
-        {(parsed.error || pageError) && (
-          <p role="alert" className="mt-3 text-sm text-red-700">{parsed.error || pageError}</p>
-        )}
+          <form action="/aste" method="get" className="flex items-center gap-2 rounded-full bg-white p-1.5 text-zinc-900 shadow-lg sm:w-1/2 sm:max-w-lg">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-800" aria-hidden="true">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
+            </span>
+            <input
+              type="search"
+              name="city"
+              defaultValue={values.city}
+              placeholder="Cerca per località..."
+              aria-label="Cerca per località"
+              className="min-w-0 flex-1 bg-transparent px-1 text-base placeholder:text-zinc-500 focus:outline-none"
+            />
+            <button type="submit" className="rounded-full bg-teal-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-900">
+              Cerca
+            </button>
+          </form>
+        </div>
+        <div className="bg-zinc-50 px-4 py-3 text-zinc-900 sm:px-6">
+          <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
+            {[
+              { label: "Tutti", value: "" },
+              { label: "Commerciali", value: "IMMOBILE_COMMERCIALE" },
+              { label: "Residenziali", value: "IMMOBILE_RESIDENZIALE" },
+              { label: "Industriali", value: "IMMOBILE_INDUSTRIALE" },
+            ].map((chip) => {
+              const active = (values.propertyCategory || "") === chip.value;
+              const query = new URLSearchParams();
+              for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
+                if (values[key]) query.set(key, values[key]);
+              }
+              if (chip.value) query.set("propertyCategory", chip.value);
+              const qs = query.toString();
+              return (
+                <Link
+                  key={chip.label}
+                  href={qs ? `/aste?${qs}` : "/aste"}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold shadow-sm ${
+                    active ? "bg-teal-800 text-white" : "bg-white text-zinc-700 hover:bg-zinc-100"
+                  }`}
+                >
+                  {chip.label}
+                </Link>
+              );
+            })}
+          </div>
+          <details className="mt-1 w-full">
+            <summary className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-teal-200 bg-white px-3 py-1.5 text-sm font-medium text-teal-900 hover:bg-teal-50">
+              Filtri avanzati
+            </summary>
+            <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-3 sm:p-4">
+              <AuctionFiltersForm values={values} view={params.view === "map" ? "map" : "list"} />
+            </div>
+          </details>
+          {(parsed.error || pageError) && (
+            <p role="alert" className="mt-2 text-sm text-red-700">{parsed.error || pageError}</p>
+          )}
+        </div>
       </section>
 
       <Suspense fallback={<AuctionSearchLoading />}>
