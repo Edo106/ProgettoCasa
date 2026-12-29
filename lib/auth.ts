@@ -1,26 +1,8 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { after } from "next/server";
-import { Resend } from "resend";
+import { sendAuthEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
-
-async function sendAuthEmail(to: string, subject: string, message: string, url: string) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.AUTH_EMAIL_FROM;
-  if (!apiKey || !from) {
-    throw new Error("RESEND_API_KEY e AUTH_EMAIL_FROM sono necessari per inviare email.");
-  }
-
-  const { error } = await new Resend(apiKey).emails.send({
-    from,
-    to,
-    subject,
-    text: `${message}\n\n${url}\n\nSe non hai richiesto questa operazione, ignora questa email.`,
-  });
-  if (error) {
-    throw new Error(`Invio email non riuscito: ${error.message}`);
-  }
-}
 
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;

@@ -74,18 +74,34 @@ I preferiti sono personali e rimangono disponibili dopo la disconnessione.
    - `BETTER_AUTH_URL`: l'URL pubblico del sito, per esempio `http://localhost:3000` in locale.
    - `BETTER_AUTH_SECRET`: un segreto casuale di almeno 32 caratteri. Puoi generarlo con `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
    - `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`: credenziali OAuth di un'applicazione web configurata in Google Cloud.
-   - `RESEND_API_KEY`: chiave API di Resend.
-   - `AUTH_EMAIL_FROM`: mittente di un dominio verificato su Resend, per esempio `ProgettoCasa <accesso@tuo-dominio.it>`.
+   - `AUTH_EMAIL_PROVIDER`: `microsoft` (predefinito) oppure `resend`.
+   - `AUTH_EMAIL_FROM`: indirizzo della casella Outlook personale per Microsoft; per Resend, mittente di un dominio verificato, per esempio `ProgettoCasa <accesso@tuo-dominio.it>`.
+   - `MICROSOFT_CLIENT_ID`: ID dell'app registrata su Microsoft Entra, se usi Microsoft.
+   - `MICROSOFT_TOKEN_ENCRYPTION_KEY`: chiave esadecimale di 32 byte per cifrare il refresh token Microsoft. Generala con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` e conservala come segreto.
+   - `RESEND_API_KEY`: chiave API, necessaria solo se usi Resend.
    - `CONTACT_EMAIL`: indirizzo pubblico mostrato nella pagina Contatti (facoltativo).
 
 3. In Google Cloud autorizza l'URI di callback
    `http://localhost:3000/api/auth/callback/google` per lo sviluppo e
    `https://<tuo-dominio>/api/auth/callback/google` per la produzione.
    Configura anche la schermata di consenso OAuth e gli eventuali utenti di test.
-4. Su Vercel imposta le stesse variabili con URL e credenziali di produzione,
+4. Per Microsoft, registra un'app che supporti account Microsoft personali, abilita
+   i flussi client pubblici e configura i permessi delegati Microsoft Graph
+   `Mail.Send` e `User.Read`. Dopo aver applicato le migration, esegui
+   `npm run email:connect`, apri l'indirizzo e inserisci il codice mostrato;
+   accedi con la casella indicata in `AUTH_EMAIL_FROM`. Il refresh token viene
+   cifrato e salvato nel database. Se l'autorizzazione viene revocata o scade,
+   ripeti il collegamento. Conserva stabile la chiave di cifratura: se cambia,
+   occorre collegare nuovamente l'account.
+5. Su Vercel imposta le stesse variabili con URL e credenziali di produzione,
    applica le migration al database e ridistribuisci l'applicazione. Imposta
    `CONTACT_EMAIL` se vuoi mostrare il recapito pubblico. Non inserire segreti
-   nei file tracciati da Git.
+   nei file tracciati da Git. Esegui `npm run email:connect` in un ambiente
+   sicuro con accesso al database di produzione e con gli stessi `DATABASE_URL`,
+   `MICROSOFT_CLIENT_ID`, `MICROSOFT_TOKEN_ENCRYPTION_KEY` e `AUTH_EMAIL_FROM`
+   configurati in produzione. Per mantenere Resend durante la migrazione, imposta
+   esplicitamente `AUTH_EMAIL_PROVIDER=resend`. Non è previsto un fallback
+   automatico tra provider.
 
 Le email vengono inviate in background: controlla i log del server se la
 consegna fallisce. Il limite di richieste per l'autenticazione è memorizzato
