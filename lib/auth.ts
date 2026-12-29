@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { after } from "next/server";
 import { Resend } from "resend";
@@ -41,6 +42,19 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       await sendAuthEmail(user.email, "Verifica la tua email", "Apri questo link per verificare la tua email:", url);
     },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email" || typeof ctx.body?.email !== "string") return;
+      const email = ctx.body.email.trim().toLowerCase();
+      const existing = await ctx.context.internalAdapter.findUserByEmail(email);
+      if (!existing || existing.user.emailVerified) return;
+      try {
+        await auth.api.sendVerificationEmail({ body: { email, callbackURL: ctx.body.callbackURL } });
+      } catch (error) {
+        console.error("Invio email di verifica non riuscito:", error);
+      }
+    }),
   },
   socialProviders: googleId && googleSecret
     ? { google: { clientId: googleId, clientSecret: googleSecret, requireEmailVerification: true } }
