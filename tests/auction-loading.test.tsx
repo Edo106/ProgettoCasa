@@ -6,6 +6,36 @@ import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared
 import AuctionsPage from "../app/aste/page";
 import { AuctionFiltersForm } from "../components/auction-filters-form";
 import { prisma } from "../lib/prisma";
+import { getAuctionResults, parseAuctionFilters } from "../lib/auction-queries";
+
+test("location search queries city, province and address without changing the city filter", async () => {
+  const collection = prisma.auctionCollectionState.findUnique;
+  const snapshot = prisma.auctionSnapshot.findFirst;
+  const count = prisma.auctionAnnouncement.count;
+  const items = prisma.auctionAnnouncement.findMany;
+  prisma.auctionCollectionState.findUnique = (async () => ({ activeSnapshotId: "snapshot" })) as unknown as typeof collection;
+  prisma.auctionSnapshot.findFirst = (async () => ({
+    id: "snapshot", retiredAt: null, completedAt: new Date(), propertyRecordCount: 1,
+  })) as typeof snapshot;
+  prisma.auctionAnnouncement.count = (async () => 1) as typeof count;
+  prisma.auctionAnnouncement.findMany = (async (args: { where?: { OR?: unknown; city?: unknown } }) => {
+    assert.deepEqual(args.where?.OR, [
+      { city: { contains: "appia", mode: "insensitive" } },
+      { province: { contains: "appia", mode: "insensitive" } },
+      { address: { contains: "appia", mode: "insensitive" } },
+    ]);
+    assert.deepEqual(args.where?.city, { contains: "Roma", mode: "insensitive" });
+    return [];
+  }) as unknown as typeof items;
+  try {
+    await getAuctionResults(prisma, "pvp", parseAuctionFilters({ location: " appia ", city: "Roma" }).filters, 1);
+  } finally {
+    prisma.auctionCollectionState.findUnique = collection;
+    prisma.auctionSnapshot.findFirst = snapshot;
+    prisma.auctionAnnouncement.count = count;
+    prisma.auctionAnnouncement.findMany = items;
+  }
+});
 
 test("shows readable property categories while retaining the selected filter value", () => {
   const html = renderToStaticMarkup(
@@ -114,9 +144,14 @@ test("map uses filtered page results and preserves filters and snapshot in navig
     id: "snapshot", retiredAt: null, completedAt: new Date(), propertyRecordCount: 25,
   })) as typeof snapshot;
   prisma.auctionAnnouncement.count = (async () => 25) as typeof count;
-  prisma.auctionAnnouncement.findMany = (async (args: { skip?: number; where?: { city?: unknown } }) => {
+  prisma.auctionAnnouncement.findMany = (async (args: { skip?: number; where?: { city?: unknown; OR?: unknown } }) => {
     assert.equal(args?.skip, 24);
     assert.deepEqual(args?.where?.city, { contains: "Roma", mode: "insensitive" });
+    assert.deepEqual(args?.where?.OR, [
+      { city: { contains: "Appia", mode: "insensitive" } },
+      { province: { contains: "Appia", mode: "insensitive" } },
+      { address: { contains: "Appia", mode: "insensitive" } },
+    ]);
     return [{
       id: "1", description: "Casa", address: "Via Roma 1", city: "Roma", province: "RM",
       startingPrice: null, auctionAt: new Date("2099-01-01T10:00:00Z"),
@@ -127,7 +162,7 @@ test("map uses filtered page results and preserves filters and snapshot in navig
 
   try {
     const page = await AuctionsPage({ searchParams: Promise.resolve({
-      city: "Roma", snapshot: "snapshot", page: "2", view: "map",
+      location: "Appia", city: "Roma", snapshot: "snapshot", page: "2", view: "map",
     }) });
     let html = "";
     const stream = new PassThrough();
@@ -141,9 +176,12 @@ test("map uses filtered page results and preserves filters and snapshot in navig
       );
     });
     assert.match(html, /Mappa degli annunci di aste immobiliari/);
+    assert.match(html, /name="location"[^>]*value="Appia"/);
+    assert.match(html, /Cerca per provincia, città o indirizzo/);
     assert.match(html, /name="view" value="map"/);
-    assert.match(html, /city=Roma&amp;snapshot=snapshot&amp;page=1&amp;view=map/);
-    assert.match(html, /city=Roma&amp;snapshot=snapshot&amp;page=2/);
+    assert.match(html, /location=Appia&amp;city=Roma&amp;snapshot=snapshot&amp;page=1&amp;view=map/);
+    assert.match(html, /location=Appia&amp;city=Roma&amp;snapshot=snapshot&amp;page=2/);
+    assert.match(html, /location=Appia&amp;city=Roma&amp;propertyCategory=IMMOBILE_COMMERCIALE/);
     assert.doesNotMatch(html, /test-key/);
   } finally {
     prisma.auctionCollectionState.findUnique = collection;

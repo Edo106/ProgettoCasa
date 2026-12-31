@@ -19,6 +19,9 @@ test("validates inclusive price and real calendar date ranges", () => {
   assert.ok(parseAuctionFilters({ fromDate: "2026-02-31" }).error);
   assert.ok(parseAuctionFilters({ minPrice: "-1" }).error);
   assert.equal(parseAuctionFilters({ fromDate: "2026-03-29", toDate: "2026-03-29" }).error, null);
+  assert.deepEqual(parseAuctionFilters({ location: "  Roma  " }).filters, { location: "Roma" });
+  assert.deepEqual(parseAuctionFilters({ location: "  " }).filters, {});
+  assert.ok(parseAuctionFilters({ location: ["Roma", "Milano"] }).error);
 });
 
 test("combines filters, excludes missing fields, and retains snapshot pagination", async () => {
@@ -27,8 +30,8 @@ test("combines filters, excludes missing fields, and retains snapshot pagination
   const store = new AuctionSnapshotStore(prisma, collectionId);
   const run = await store.start();
   await store.addPage(run, [
-    { sourceId: "1", sourceUrl: "https://example.test/1", city: "Roma", startingPrice: "100", auctionAt: new Date("2099-03-29T21:59:00Z"), propertyCategory: "IMMOBILE_RESIDENZIALE" },
-    { sourceId: "2", sourceUrl: "https://example.test/2", city: "Milano", startingPrice: "100", auctionAt: new Date("2099-03-29T22:00:00Z"), propertyCategory: "IMMOBILE_RESIDENZIALE" },
+    { sourceId: "1", sourceUrl: "https://example.test/1", city: "Roma", province: "RM", address: "Via Appia 1", startingPrice: "100", auctionAt: new Date("2099-03-29T21:59:00Z"), propertyCategory: "IMMOBILE_RESIDENZIALE" },
+    { sourceId: "2", sourceUrl: "https://example.test/2", city: "Milano", province: "MI", address: "Corso Italia 2", startingPrice: "100", auctionAt: new Date("2099-03-29T22:00:00Z"), propertyCategory: "IMMOBILE_RESIDENZIALE" },
     { sourceId: "3", sourceUrl: "https://example.test/3", city: "Roma", startingPrice: null, auctionAt: null, propertyCategory: "IMMOBILE_RESIDENZIALE" },
     { sourceId: "4", sourceUrl: "https://example.test/4", city: "Roma", startingPrice: "100", auctionAt: new Date("2099-03-29T21:00:00Z"), status: "AGGIUDICATA", propertyCategory: "IMMOBILE_RESIDENZIALE" },
     { sourceId: "5", sourceUrl: "https://example.test/5", city: "Roma", startingPrice: "100", auctionAt: new Date("2020-03-29T21:00:00Z"), propertyCategory: "IMMOBILE_RESIDENZIALE" },
@@ -44,6 +47,12 @@ test("combines filters, excludes missing fields, and retains snapshot pagination
 
   const unfiltered = await getAuctionResults(prisma, collectionId, {}, 1, run.snapshotId);
   assert.deepEqual(unfiltered.items.map((item) => item.sourceId), ["1", "2"]);
+  for (const location of ["rom", "rm", "appia"]) {
+    const matches = await getAuctionResults(prisma, collectionId, parseAuctionFilters({ location }).filters, 1, run.snapshotId);
+    assert.deepEqual(matches.items.map((item) => item.sourceId), ["1"]);
+  }
+  const combined = await getAuctionResults(prisma, collectionId, parseAuctionFilters({ location: "appia", city: "Milano" }).filters, 1, run.snapshotId);
+  assert.equal(combined.kind, "no-matches");
   const past = await getAuctionResults(prisma, collectionId, parseAuctionFilters({ toDate: "2021-01-01" }).filters, 1);
   assert.equal(past.kind, "no-matches");
   const noMatches = await getAuctionResults(prisma, collectionId, { city: "Napoli" }, 1);

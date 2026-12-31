@@ -21,7 +21,7 @@ const dateFormatter = new Intl.DateTimeFormat("it-IT", {
 
 function resultsUrl(params: SearchParams, snapshotId: string, page: number, view: string) {
   const query = new URLSearchParams();
-  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction"]) {
+  for (const key of ["location", "city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction"]) {
     const value = params[key];
     if (typeof value === "string" && value) query.set(key, value);
   }
@@ -33,7 +33,7 @@ function resultsUrl(params: SearchParams, snapshotId: string, page: number, view
 
 function buildViewToggleUrl(params: SearchParams, view: "list" | "grid") {
   const query = new URLSearchParams();
-  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction", "snapshot", "page"]) {
+  for (const key of ["location", "city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "sort", "direction", "snapshot", "page"]) {
     const value = params[key];
     if (typeof value === "string" && value) query.set(key, value);
   }
@@ -46,7 +46,7 @@ function buildSortUrl(params: SearchParams, column: string) {
   const currentSort = typeof params.sort === "string" ? params.sort : "";
   const currentDirection = typeof params.direction === "string" ? params.direction : "asc";
   
-  for (const key of ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "view", "snapshot", "page"]) {
+  for (const key of ["location", "city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate", "view", "snapshot", "page"]) {
     const value = params[key];
     if (typeof value === "string" && value) query.set(key, value);
   }
@@ -76,7 +76,7 @@ export default async function AuctionsPage({
     ? "La pagina richiesta non è valida."
     : null;
   const values = Object.fromEntries(
-    ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) => [
+    ["location", "city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) => [
       key,
       typeof params[key] === "string" ? params[key] : "",
     ]),
@@ -95,15 +95,20 @@ export default async function AuctionsPage({
             </p>
           </div>
           <form action="/aste" method="get" className="flex items-center gap-2 rounded-full bg-white p-1.5 text-zinc-900 shadow-lg sm:w-1/2 sm:max-w-lg">
+            {["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"].map((key) =>
+              values[key] ? <input key={key} type="hidden" name={key} value={values[key]} /> : null,
+            )}
+            {params.view === "map" || params.view === "list" ? <input type="hidden" name="view" value={params.view} /> : null}
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-800" aria-hidden="true">
               <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
             </span>
             <input
               type="search"
-              name="city"
-              defaultValue={values.city}
-              placeholder="Cerca per località..."
-              aria-label="Cerca per località"
+              name="location"
+              key={values.location}
+              defaultValue={values.location}
+              placeholder="Provincia, città o indirizzo"
+              aria-label="Cerca per provincia, città o indirizzo"
               className="min-w-0 flex-1 bg-transparent px-1 text-base placeholder:text-zinc-500 focus:outline-none"
             />
             <button type="submit" className="rounded-full bg-teal-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-900">
@@ -121,7 +126,7 @@ export default async function AuctionsPage({
             ].map((chip) => {
               const active = (values.propertyCategory || "") === chip.value;
               const query = new URLSearchParams();
-              for (const key of ["city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
+              for (const key of ["location", "city", "minPrice", "maxPrice", "fromDate", "toDate"]) {
                 if (values[key]) query.set(key, values[key]);
               }
               if (chip.value) query.set("propertyCategory", chip.value);

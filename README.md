@@ -136,7 +136,8 @@ Se PowerShell blocca `npm.ps1`, sostituisci `npm` con `npm.cmd` e `npx` con
 ## Aste immobiliari
 
 La pagina iniziale reindirizza a `/aste`, che mostra gli annunci immobiliari raccolti dal Portale delle
-Vendite Pubbliche e da Astalegale. Consente di filtrare per città, prezzo e data
+Vendite Pubbliche e da Astalegale. Consente di cercare per provincia, città o indirizzo
+e di filtrare per città, prezzo e data
 e rimanda agli annunci originali delle fonti disponibili.
 Mostra solo le vendite con data futura e senza esito registrato; gli annunci
 senza data verificabile o con un esito sono esclusi.

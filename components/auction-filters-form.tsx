@@ -38,6 +38,7 @@ export function AuctionFiltersForm({ values, view }: Props) {
   return (
     <form key={JSON.stringify(values)} action="/aste" method="get" onSubmit={handleSubmit}>
       {view === "map" && <input type="hidden" name="view" value="map" />}
+      {values.location && <input type="hidden" name="location" value={values.location} />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {fields.map((field) => (
           <label key={field.name} className="flex min-w-0 flex-col gap-1 text-sm font-medium text-zinc-700">
