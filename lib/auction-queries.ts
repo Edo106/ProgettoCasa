@@ -4,6 +4,7 @@ import { romeDayBounds } from "./auction-dates";
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export type AuctionFilters = {
+  location?: string;
   city?: string;
   propertyCategory?: string;
   minPrice?: Prisma.Decimal;
@@ -19,10 +20,11 @@ export function parseAuctionFilters(params: SearchParams): {
   filters: AuctionFilters;
   error: string | null;
 } {
-  const keys = ["city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"] as const;
+  const keys = ["location", "city", "propertyCategory", "minPrice", "maxPrice", "fromDate", "toDate"] as const;
   if (keys.some((key) => Array.isArray(params[key]))) {
     return { filters: {}, error: "I filtri devono avere un solo valore." };
   }
+  const location = typeof params.location === "string" ? params.location.trim() : "";
   const city = typeof params.city === "string" ? params.city.trim() : "";
   const propertyCategory = typeof params.propertyCategory === "string" ? params.propertyCategory.trim() : "";
   const min = typeof params.minPrice === "string" ? params.minPrice.trim() : "";
@@ -52,6 +54,7 @@ export function parseAuctionFilters(params: SearchParams): {
   }
   return {
     filters: {
+      ...(location ? { location } : {}),
       ...(city ? { city } : {}),
       ...(propertyCategory ? { propertyCategory } : {}),
       ...(minPrice ? { minPrice } : {}),
@@ -104,6 +107,13 @@ export async function getAuctionResults(
       ...(filters.fromDate ? { gte: filters.fromDate } : {}),
       ...(filters.toDateExclusive ? { lt: filters.toDateExclusive } : {}),
     },
+    ...(filters.location ? {
+      OR: [
+        { city: { contains: filters.location, mode: "insensitive" } },
+        { province: { contains: filters.location, mode: "insensitive" } },
+        { address: { contains: filters.location, mode: "insensitive" } },
+      ],
+    } : {}),
     ...(filters.city ? { city: { contains: filters.city, mode: "insensitive" } } : {}),
     ...(filters.propertyCategory ? { propertyCategory: { contains: filters.propertyCategory, mode: "insensitive" } } : {}),
     ...(filters.minPrice || filters.maxPrice ? {
